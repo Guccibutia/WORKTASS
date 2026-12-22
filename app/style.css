@@ -9,7 +9,6 @@
 .stApp, .stApp :is(p,label,input,button,h1,h2,h3,small,table) {font-family:var(--font);font-size:14px}
 .stApp {background:var(--paper);color:var(--text);line-height:1.45}
 .block-container {max-width:1160px;padding:76px 24px 36px}
-.block-container > [data-testid=stVerticalBlock] {gap:0}
 .system-nav {position:fixed;z-index:90;top:0;left:0;width:100%;height:48px;background:var(--nav);color:var(--paper)}
 .system-nav-inner {max-width:1160px;height:100%;padding:0 24px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand {font-weight:600;line-height:1.2}
@@ -69,7 +68,7 @@
 .curriculum .course-link:is(:hover,:focus-visible) {color:var(--accent)}
 .curriculum .status-link {display:inline-block;max-width:100%;color:var(--accent);background:#EFF6FF;padding:4px 8px;border-radius:4px}
 .curriculum .status-link:hover {background:#E3EDFE}
-.curriculum .load-cell {white-space:nowrap;font-variant-numeric:tabular-nums}
+.curriculum .load-cell {white-space:normal;font-variant-numeric:tabular-nums}
 .curriculum .table-status,.curriculum .table-optional {color:var(--muted);font:400 13px/18px var(--font)}
 .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:690px) {
@@ -107,7 +106,7 @@
   #record-panel {scroll-margin-top:62px}
 }
 
-/* A first-run instruction, with the example using the same real course route. */
+/* Стартовая подсказка и пример реального маршрута. */
 .st-key-intro h1 {margin:0 0 6px;padding:0;color:var(--text);font:650 24px/30px var(--font);letter-spacing:-.02em}
 .st-key-intro .intro-copy {margin:0;max-width:570px;color:#4B5563;font:400 14px/21px var(--font)}
 .st-key-search_panel {margin-top:5px}
@@ -125,4 +124,3 @@
 
 .stApp .st-key-result .route-heading {margin:0 0 6px;padding:0;scroll-margin-top:54px}
 .app-footer {margin-top:24px;padding-top:12px;border-top:1px solid #E5E7EB;color:#6B7280;font-size:12px}
-.curriculum .load-cell {white-space:normal}
