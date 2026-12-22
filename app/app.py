@@ -1,8 +1,10 @@
+from copy import copy
 from html import escape
 from pathlib import Path
 import re
 from time import monotonic
 from urllib.parse import urlencode
+import networkx as nx
 import streamlit as st
 from sklearn.feature_extraction.text import TfidfVectorizer
 from navigator import load, Navigator, workload
@@ -25,14 +27,17 @@ state=st.session_state
 @st.cache_resource(show_spinner="Открываем учебный план…")
 def resources():
     d=load()
-    return d,ChromaSearch(d)
+    base = Navigator(d)
+    nx.freeze(base.dag)
+    nx.freeze(base.graph)
+    return d, ChromaSearch(d), base
 
 
 @st.cache_resource
 def local_citations():
     return LocalCitations()
 
-data,index=resources()
+data,index,base_nav=resources()
 ids=[row["id"] for row in data["courses"]]
 def flag(k):
     # Reset gets a new generation of checkboxes, so delayed UI state from
@@ -44,7 +49,11 @@ if "record_done" not in state:
     saved=set(st.query_params.get("done", "").split(","))
     state.record_done=[k for k in ids if k in saved]
     state.record_epoch=0
-nav=Navigator(data,state.record_done)
+nav=copy(base_nav)
+nav.done=set(state.record_done) & base_nav.c.keys()
+# The curriculum graph is shared and frozen; completed-course edges stay session-local.
+nav.graph=base_nav.graph.copy()
+nav.graph.add_edges_from([(("student","me"),("course",k)) for k in nav.done],relation="completed")
 c=nav.c
 if "loaded_location" not in state:
     course=st.query_params.get("course")
@@ -139,6 +148,17 @@ def example_questions():
     return list(dict.fromkeys(questions))
 
 
+def question_label(question):
+    # One selectable question, several searchable spellings of its period.
+    periods = (("первом", "1", "I"), ("втором", "2", "II"),
+               ("третьем", "3", "III"), ("четвёртом", "4", "IV"))
+    for word, number, roman in periods:
+        match = re.search(rf"\b{word}\s+(курс|семестр)е\b", question.lower())
+        if match:
+            return f"{question} · {number}-й / {roman} {match[1]}"
+    return question
+
+
 @st.cache_resource
 def suggestion_index(questions):
     vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
@@ -148,7 +168,7 @@ def suggestion_index(questions):
 
 def nearest_questions(question):
     candidates = tuple(example_questions())
-    vectorizer, matrix = suggestion_index(candidates)
+    vectorizer, matrix = suggestion_index(tuple(map(question_label,candidates)))
     vector = vectorizer.transform([question.replace("ё", "е")])
     scores = (matrix @ vector.T).toarray().ravel()
     scored = sorted(zip(scores, candidates), key=lambda x: -x[0])
@@ -283,7 +303,7 @@ def show_local_citation(question, key):
     signature=(question, key)
     if request is None or request["signature"]!=signature:
         cancel_citation()
-        records=route_evidence(Navigator(data),key)
+        records=route_evidence(base_nav,key)
         request={"signature":signature,"future":local_citations().submit(MODEL,question,records),
                  "deadline":monotonic()+AUTO_CITATION_DEADLINE,"value":None}
         state.auto_citation=request
@@ -510,7 +530,7 @@ with st.container(key="working_area"):
                     field,action=st.columns([82,18],gap="small",vertical_alignment="center")
                     with field:
                         st.selectbox("Вопрос по учебному плану",example_questions(),index=None,
-                                     key="draft",placeholder="Например, сколько часов…",
+                                     key="draft",placeholder="Например, сколько часов…",format_func=question_label,
                                      accept_new_options=True,filter_mode="fuzzy",label_visibility="collapsed")
                     with action:
                         st.form_submit_button("Найти ответ",type="secondary",on_click=ask,width="stretch")
