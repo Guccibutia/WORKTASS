@@ -40,8 +40,7 @@ def local_citations():
 data,index,base_nav=resources()
 ids=[row["id"] for row in data["courses"]]
 def flag(k):
-    # Reset gets a new generation of checkboxes, so delayed UI state from
-    # the previous popover cannot refill the cleared record.
+    # Новые ключи флажков после сброса предотвращают восстановление старых отметок.
     epoch=state.get("record_epoch",0)
     return f"credit_{k}_{epoch}" if epoch else "credit_"+k
 
@@ -51,7 +50,7 @@ if "record_done" not in state:
     state.record_epoch=0
 nav=copy(base_nav)
 nav.done=set(state.record_done) & base_nav.c.keys()
-# The curriculum graph is shared and frozen; completed-course edges stay session-local.
+# Общий граф неизменяем; отметки сохраняются только в сеансе.
 nav.graph=base_nav.graph.copy()
 nav.graph.add_edges_from([(("student","me"),("course",k)) for k in nav.done],relation="completed")
 c=nav.c
@@ -149,7 +148,7 @@ def example_questions():
 
 
 def question_label(question):
-    # One selectable question, several searchable spellings of its period.
+    # Один вопрос поддерживает несколько обозначений периода.
     periods = (("первом", "1", "I"), ("втором", "2", "II"),
                ("третьем", "3", "III"), ("четвёртом", "4", "IV"))
     for word, number, roman in periods:
@@ -172,7 +171,7 @@ def nearest_questions(question):
     vector = vectorizer.transform([question.replace("ё", "е")])
     scores = (matrix @ vector.T).toarray().ravel()
     scored = sorted(zip(scores, candidates), key=lambda x: -x[0])
-    # Zero similarity cannot establish even a tentative connection.
+    # Варианты без сходства не предлагаются.
     return [label for score, label in scored if score > 0.0][:3]
 
 
@@ -508,7 +507,9 @@ with st.container(key="working_area"):
     with left:
         with st.container(key="intro"):
             st.html('<h1>Подготовка к курсу</h1>'
-                    '<p class="intro-copy">Выберите предстоящую дисциплину. Навигатор покажет, что повторить и в каком порядке, с учётом уже пройденного.</p>')
+                    '<p class="intro-copy">Выберите предстоящую дисциплину. Навигатор покажет, что повторить и в каком порядке, с учётом уже пройденного.</p>'
+                    + ('<p class="hint" style="margin:5px 0 0">Автономный режим: поиск и граф связей работают без локальной модели.</p>'
+                       if not LOCAL_MODEL_ENABLED else ''))
         with st.container(key="search_panel"):
             field,action=st.columns([66,34],gap="small",vertical_alignment="center")
             with field:
