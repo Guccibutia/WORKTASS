@@ -1,4 +1,4 @@
-"""Bounded, optional local lookup. A background worker never calls Streamlit."""
+"""Ограниченный поиск в локальной модели; фоновый поток не вызывает Streamlit."""
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import BoundedSemaphore

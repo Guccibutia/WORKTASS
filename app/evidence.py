@@ -1,7 +1,7 @@
-"""Short, traceable passages for the optional local model.
+"""Подтверждённые фрагменты для необязательной локальной модели.
 
-Only preparation passages may be offered on the route screen. The model picks
-one; it cannot change the path or supply a new prerequisite.
+На экране маршрута предлагаются только сведения о подготовке.
+Модель выбирает фрагмент, не меняет маршрут и не добавляет пререквизиты.
 """
 
 
@@ -25,7 +25,7 @@ def route_evidence(nav, key):
         add(key, 'В пункте 2.1 программы «' + course['short']
             + '» предварительные дисциплины не перечислены. Это не правило допуска.', 'Список подготовки пуст: '+nav.short(key))
     missing = nav.route(key)['missing']
-    # Quote a second source only when it explains an indirect dependency.
+    # Дополнительный источник поясняет косвенную зависимость.
     for child in direct:
         previous = [p for p in nav.c[child]['requirements'] if p not in direct and p in missing]
         if previous and nav.c[child]['url']:

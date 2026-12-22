@@ -1,4 +1,4 @@
-"""Start the local dashboard and open it in the default browser."""
+"""Запуск локального приложения и открытие в браузере."""
 
 from __future__ import annotations
 

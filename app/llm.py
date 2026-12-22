@@ -2,7 +2,7 @@ import json, re, urllib.request
 from typing import Any
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    """The local service cannot redirect requests outside loopback."""
+    """Локальный сервис не может перенаправить запрос за пределы loopback."""
 
     def redirect_request(self, *args, **kwargs):
         return None
@@ -28,14 +28,14 @@ def ollama_model_available(model: str, *, timeout: float=.8) -> bool:
 
 
 def ollama_answer(model: str, question: str, snippets: list[dict], *, timeout: float=45) -> str:
-    """Fixed loopback service, no remote URLs or implicit model downloads."""
+    """Запрос только к локальному сервису, без загрузки модели."""
     model = model.strip()
     if not model or not re.fullmatch(r"[a-zA-Z0-9_./:-]{1,120}",model): raise ValueError("Проверьте имя установленной модели.")
     if not snippets:
         raise ValueError("Для объяснения нужны карточки каталога.")
     by_id = {row["id"]: row for row in snippets}
     choices = [(s["text"],[s["id"]]) for s in snippets][:8]
-    # Generate only an evidence index. A citation alone cannot validate a paraphrase.
+    # Модель возвращает номер основания, а не свободный пересказ.
     options = "\n".join(f"{i}. {row.get('label', row['text'])[:100]}" for i,row in enumerate(snippets[:8],1))
     body = {
         "model": model, "stream": False, "keep_alive": "5m",
@@ -62,7 +62,7 @@ def ollama_answer(model: str, question: str, snippets: list[dict], *, timeout: f
 
 
 def validate_ollama_answer(raw: Any, allowed: set[str]) -> str:
-    """Check structure and citation IDs, not semantic truth of free text."""
+    """Проверка структуры и идентификаторов источников, а не смысла текста."""
     try:
         obj = json.loads(raw)
     except (ValueError,TypeError):

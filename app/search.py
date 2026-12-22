@@ -2,7 +2,7 @@ import json, hashlib
 from pathlib import Path
 
 class ChromaSearch:
-    """Chroma; TF-IDF character vectors are computed locally, without model downloads."""
+    """Символьные векторы TF-IDF вычисляются локально, без загрузки модели."""
     def __init__(self, catalog: dict, path: str | Path | None = None):
         import chromadb
         from chromadb.config import Settings
@@ -10,7 +10,7 @@ class ChromaSearch:
         courses = {row["id"]:row for row in catalog["courses"]}
         self.ids = sorted(courses)
         self.texts = [f'{courses[k]["title"]}. {courses[k]["topic"]}. {courses[k]["note"]}'.strip() for k in self.ids]
-        # Include titles twice in the search representation, not in displayed quotes.
+        # Название учитывается дважды в поисковом векторе, но не в выдаваемом фрагменте.
         vector_texts = [f'{courses[k]["title"]}. {courses[k]["title"]}. {v} {" ".join(courses[k]["authors"])}' for k,v in zip(self.ids,self.texts)]
         self.vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3,5), sublinear_tf=True)
         vectors = self.vectorizer.fit_transform(vector_texts)

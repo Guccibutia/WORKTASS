@@ -1,4 +1,4 @@
-"""Route catalogue questions. A similarity score cannot establish a course rule."""
+"""Обработка вопросов по каталогу; сходство текста не подтверждает правила допуска."""
 import re
 from difflib import SequenceMatcher
 import networkx as nx
@@ -29,7 +29,7 @@ def clean(s):
     return " ".join(s.lower().replace("ё","е").replace("–", "-").split())
 
 def mentions(nav,q):
-    # A full title takes precedence over an overlapping generic alias.
+    # Полное название имеет приоритет перед совпадающим псевдонимом.
     exact=[]
     for key,course in nav.c.items():
         for label in {clean(course["title"]),clean(course["short"])}:
@@ -76,8 +76,8 @@ def relation_direction(nav,q,keys):
         return a,b
     if re.search(r"\b(?:после|без)\b|\bесли\b.*\bне\b|\bтребует\b|\bпредполагает\b|\bзависит от\b",between):
         return b,a
-    # In «для A нужен B» the course follows the preposition at the beginning.
-    # Otherwise do not turn an ambiguous question into a negative graph claim.
+    # В вопросе «для A нужен B» целевая дисциплина стоит после предлога.
+    # При неясном направлении связи отрицательный ответ не выдаётся.
     return None
 
 
@@ -127,7 +127,7 @@ def semester_totals(nav,keys,n,include_optional=False):
         count+=1
     return credits,count
 
-# Only normalise near spellings of workload terms; never infer a discipline or a number.
+# Исправляются только опечатки в словах о нагрузке, без подстановки дисциплины или числа.
 _WORKLOAD_SPELLINGS = {
     "сколько": ("сколько", "сколко", "скока", "сколк", "сколька", "сколлько"),
     "часов": ("часов", "часав", "часоф", "часо", "часы", "часа", "час"),
@@ -294,7 +294,7 @@ def control_answer(nav, q, term, year, kind):
     return msg + " В каждой паре по выбору учитывается один вариант.", keys if term else [], mode
 
 def fuzzy_course(nav, q, hits):
-    """Resolve metadata questions only when retrieval and title words agree."""
+    """Ответ о параметрах курса требует совпадения поиска и слов названия."""
     if len(hits) < 1:
         return None
     h = hits[0]
@@ -319,7 +319,7 @@ def fuzzy_course(nav, q, hits):
     return None
 
 def title_matches(nav,q):
-    """Use literal catalogue title prefixes for short searches, never a guess from scores."""
+    """Короткий запрос сопоставляется с началом названия, а не только с оценкой сходства."""
     literal=q.strip(" .?!:;")
     exact=[k for k,c in nav.c.items() if literal in {clean(c["title"]),clean(c["short"])}]
     if exact:return exact
@@ -333,14 +333,14 @@ def title_matches(nav,q):
 
 
 def suggest_titles(nav,q):
-    """Offer (never silently select) close catalogue names in a preparation question."""
+    """Близкие названия предлагаются для уточнения подготовки, без автоматического выбора."""
     preparation=bool(re.search(r"\b(?:нужно|подготов\w*|пройти|проход\w*|повтор\w*|изуч\w*)\b",q))
     tail=re.search(r"\b(?:перед|для|к)\s+([^?!;]+)$",q.rstrip("?!; ")) if preparation else None
     target=tail[1] if tail else q
     words=re.findall(r"[^\W_]+",target)
     if tail:
         words=[w for w in words if w not in {"курсом","курсу","предметом","дисциплиной","дисциплине"}]
-    # Without the clear question context, only very close title spellings are suggestions.
+    # Без явного контекста предлагаются только очень близкие названия.
     token_threshold, mean_threshold=(.65,.72) if tail else (.82,.86)
     if not 2<=len(words)<=3 or any(len(w)<4 for w in words):
         return []
@@ -401,7 +401,7 @@ def answer(nav,question,hits,selected=None):
         if kind and not volume_unit and (term or year or both_years or re.search(r"всего|программ|магистратур|в (?:учебном )?плане|по курсам|по годам|за два года", workload_q) or re.fullmatch(r"(?:сколько|какие) (?:экзаменов|экзамены|зачетов|зачеты)[?! .]*",workload_q)):
             if not re.search(r"по выбору|на выбор|практик",q):
                 return result(*control_answer(nav,workload_q,term,year,kind))
-        # A workload question about several courses needs a clear scope, not a guessed total.
+        # В вопросе о нагрузке требуется однозначно определить период.
         if asks_volume and (volume_unit or re.search(r"\b(?:объем|нагрузк\w*|трудоемкост\w*)\b", workload_q)) and unrestricted:
             if term or year or both_years or re.search(r"всего|программ|магистратур|в (?:учебном )?плане|за все время", workload_q):
                 return result(*workload_answer(nav, workload_q, term, None if both_years else year))
@@ -466,7 +466,7 @@ def answer(nav,question,hits,selected=None):
         if hits and hits[0]["score"]>=.21 and re.search(r"предмет|дисциплин|изуча|практик|подготов|управлен|проект|курс|метод",q):
             return result("Уточните дисциплину. По тексту подходят эти записи.",[h["id"] for h in hits],"list")
         return result("Не нашёл ответа в плане МБИ-25-1.",[],"no_match")
-    # A hypothetical gap does not modify the student's record.
+    # Условный вопрос о пропуске не меняет отметки студента.
     missed=bool(re.search(r"не (?:прош[её]л|изучил|закрыл|сдал|знаю|закончил)\w*",q))
     if len(keys)==1 and missed and not selected:
         k=keys[0]; linked=nav.links(k)
