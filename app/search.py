@@ -1,9 +1,12 @@
 import json, hashlib
 from pathlib import Path
 
+from local_privacy import configure
+
 class ChromaSearch:
     """Символьные векторы TF-IDF вычисляются локально, без загрузки модели."""
     def __init__(self, catalog: dict, path: str | Path | None = None):
+        configure()
         import chromadb
         from chromadb.config import Settings
         from sklearn.feature_extraction.text import TfidfVectorizer

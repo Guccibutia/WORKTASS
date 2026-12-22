@@ -1,6 +1,13 @@
 from copy import copy
 from html import escape
 from pathlib import Path
+import json
+import os
+
+from local_privacy import configure
+
+configure()
+import textwrap
 import re
 from time import monotonic
 from urllib.parse import urlencode
@@ -14,6 +21,10 @@ from llm import ollama_answer
 from local_citation import AUTO_CITATION_DEADLINE, LocalCitations
 from evidence import route_evidence
 from config import LOCAL_MODEL_ENABLED, MODEL
+import ui_library
+
+LOCAL = os.environ.get("NAVIGATOR_LOCAL") == "1"
+USE_QWEN = LOCAL and LOCAL_MODEL_ENABLED
 
 st.set_page_config(
     page_title="Академический навигатор — Тасс Герман Артемович, группа МБИ-25-1-1 (НИТУ МИСИС)",
@@ -23,6 +34,8 @@ st.set_page_config(
 st.html(Path(__file__).with_name("style.css"))
 TERM_CREDITS={"1":29,"2":31,"3":30,"4":30}
 state=st.session_state
+if "page" not in state:
+    state.page = "Навигатор" if st.query_params.get("course") or st.query_params.get("semester") else "Главная"
 
 @st.cache_resource(show_spinner="Открываем учебный план…")
 def resources():
@@ -101,6 +114,7 @@ def choose(k=None):
     state.pop("need_course",None)
     state.course_choice=key
     state.selected_course=key
+    state.page = "Навигатор"
     state.question=c[key]["title"]
     st.query_params["course"]=key
     clear()
@@ -181,6 +195,7 @@ def ask_suggestion(question):
 
 
 def ask():
+    state.pop("material_answer", None)
     question=(state.get("draft") or "").strip()[:500]
     if question!=state.get("question"):
         cancel_citation()
@@ -362,7 +377,7 @@ def render():
                     names="; ".join(nav.label(item) for item in steps[0][:2])
                     hint("Начните с: "+names+". Полный список в курсе.")
                 course_action(k,"question_course_"+k)
-                if LOCAL_MODEL_ENABLED and r["mode"]=="route" and c[k]["url"]:
+                if USE_QWEN and r["mode"]=="route" and c[k]["url"]:
                     show_local_citation(q,k)
                 if c[k]["url"]:
                     link(c[k]["url"],3,"Рабочая программа курса ↗")
@@ -414,7 +429,7 @@ def render():
             if r["mode"]=="route":
                 for x in c[k]["requirements"]:
                     if c[x]["requirements"]:source(x)
-            if LOCAL_MODEL_ENABLED and len(keys)==1 and r["mode"]=="route":explain(q,r)
+            if USE_QWEN and len(keys)==1 and r["mode"]=="route":explain(q,r)
 
 def course_href(key, term):
     params={"semester":term,"course":key}
@@ -495,56 +510,178 @@ def semester_catalogue():
         link(data["plan"],1,"План МБИ-25-1 ↗")
 
 
-st.html('<header class="system-nav"><div class="system-nav-inner">'
-        '<span class="brand">НИТУ МИСИС — Академический навигатор</span>'
-        '<span class="folio">Группа МБИ-25-1-1 · Магистратура</span></div></header>')
-with st.container(key="working_area"):
-    left,right=st.columns([70,30],gap="medium")
-    with left:
-        with st.container(key="intro"):
-            st.html('<h1>Подготовка к курсу</h1>'
-                    '<p class="intro-copy">Выберите предстоящую дисциплину. Навигатор покажет, что повторить и в каком порядке, с учётом уже пройденного.</p>'
-                    + ('<p class="hint" style="margin:5px 0 0">Автономный режим: поиск и граф связей работают без локальной модели.</p>'
-                       if not LOCAL_MODEL_ENABLED else '<p class="hint" style="margin:5px 0 0">Поиск и граф связей работают автономно. Подбор фрагмента РПД доступен при наличии локальной модели.</p>'))
-        with st.container(key="search_panel"):
-            field,action=st.columns([66,34],gap="small",vertical_alignment="center")
+
+def heading(title, description, section=None):
+    caption = f'<p class="section-label">{escape(section)}</p>' if section else ""
+    st.html(f'<div class="section-head">{caption}<h1>{escape(title)}</h1>'
+            f'<p class="section-desc">{escape(description)}</p></div>')
+
+
+def go(page):
+    state.page = page
+
+
+def plan_questions():
+    with st.container(key="extra_questions"):
+        hint("Выберите подсказку или напишите свой вопрос и нажмите Enter. Затем нажмите «Найти ответ».")
+        with st.form("ask", border=False):
+            field, action = st.columns([82, 18], gap="small", vertical_alignment="center")
             with field:
-                st.selectbox("Выберите предстоящую дисциплину",ids,index=None,format_func=lambda k:c[k]["title"]+(" · факультатив" if c[k]["optional"] else ""),
-                             placeholder="Выберите предстоящую дисциплину",key="course_choice",label_visibility="collapsed")
+                st.selectbox("Вопрос по учебному плану", example_questions(), index=None,
+                             key="draft", placeholder="Сколько часов на первом курсе?",
+                             format_func=question_label, accept_new_options=True, filter_mode="fuzzy",
+                             label_visibility="collapsed")
             with action:
-                st.button("Проверить подготовку к курсу",key="show_course",type="primary",on_click=check_course,width="stretch")
-            if state.get("need_course"):
-                st.html('<p class="course-prompt" role="status">Сначала выберите дисциплину из списка.</p>')
-            st.button("Показать пример: машинное обучение",key="try_demo",type="tertiary",on_click=demo)
-        has_result=state.get("question") is not None
-        answered_question=has_result and not state.get("selected_course")
-        if has_result and not answered_question:
+                st.form_submit_button("Найти ответ", on_click=ask, width="stretch")
+        if state.get("question") is not None and not state.get("selected_course"):
             render()
-        with st.container(key="extra_questions"):
-            with st.expander("Задать вопрос по учебному плану",expanded=answered_question):
-                hint("Начните печатать — появятся подходящие вопросы. Выберите вариант или введите свой вопрос, нажмите Enter, затем «Найти ответ».")
-                with st.form("ask",border=False):
-                    field,action=st.columns([82,18],gap="small",vertical_alignment="center")
-                    with field:
-                        st.selectbox("Вопрос по учебному плану",example_questions(),index=None,
-                                     key="draft",placeholder="Например, сколько часов…",format_func=question_label,
-                                     accept_new_options=True,filter_mode="fuzzy",label_visibility="collapsed")
-                    with action:
-                        st.form_submit_button("Найти ответ",type="secondary",on_click=ask,width="stretch")
-                if answered_question:
-                    render()
-        with st.container(key="extra_curriculum"):
-            with st.expander(
-                "Учебный план по семестрам",
-                expanded=st.query_params.get("semester") in TERM_CREDITS,
-            ):
-                semester_catalogue()
+
+
+def home():
+    heading("Академический навигатор", "Узнайте, что повторить перед следующим предметом. "
+            "Маршрут учитывает Вашу зачётку и ведёт к рабочим программам дисциплин.",
+            "Учебный план МБИ-25-1")
+    left, right = st.columns([2, 1], gap="large")
+    with left:
+        with st.container(border=True):
+            st.subheader("С чего начать", anchor=False)
+            key = state.get("selected_course")
+            if key in c:
+                st.write(c[key]["title"])
+                n = len(nav.route(key)["missing"])
+                st.caption(f"В маршруте подготовки: {n} {discipline_plural(n)}.")
+                st.button("Вернуться к маршруту", type="primary", on_click=choose, args=(key,))
+            else:
+                st.write("Например, для машинного обучения можно посмотреть, какие предметы "
+                         "нужны заранее, и сразу убрать из маршрута уже пройденные.")
+                st.button("Показать пример: машинное обучение", type="primary", key="home_demo", on_click=demo)
+            st.button("Выбрать другую дисциплину", on_click=go, args=("Навигатор",))
+        st.markdown("**Следующий шаг**")
+        if not nav.done:
+            st.write("Отметьте изученные дисциплины в зачётке. Если отметок пока нет, навигатор покажет полную подготовку.")
+        elif key in c and nav.route(key)["layers"]:
+            first = nav.route(key)["layers"][0]
+            st.write("Для выбранного курса сначала нужны: " + "; ".join(nav.label(item) for item in first) + ".")
+        else:
+            st.write("Выберите предстоящий предмет: навигатор покажет подготовку с учётом Ваших отметок.")
+        st.caption(f"{len(c)} позиций каталога · 4 семестра · 120 з. е. без факультативов")
     with right:
         record()
 
-st.html(
-    '<div class="app-footer" role="contentinfo">'
-    'Академический навигатор по дисциплинам и пререквизитам · '
-    'Выполнил: Тасс Герман Артемович, группа МБИ-25-1-1 (НИТУ МИСИС), 2026'
-    '</div>'
-)
+
+def navigator_page():
+    heading("Подготовка к курсу", "Выберите предстоящую дисциплину. Маршрут покажет порядок подготовки и источники.")
+    left, right = st.columns([70, 30], gap="medium")
+    with left:
+        with st.container(key="search_panel"):
+            field, action = st.columns([66, 34], gap="small", vertical_alignment="center")
+            with field:
+                selected = state.get("selected_course")
+                if "course_choice" not in state and selected in c:
+                    state.course_choice = selected
+                st.selectbox("Выберите предстоящую дисциплину", ids, index=None,
+                             format_func=lambda k: c[k]["title"] + (" · факультатив" if c[k]["optional"] else ""),
+                             placeholder="Выберите предстоящую дисциплину", key="course_choice", label_visibility="collapsed")
+            with action:
+                st.button("Проверить подготовку к курсу", key="show_course", type="primary",
+                          on_click=check_course, width="stretch")
+            if state.get("need_course"):
+                hint("Сначала выберите дисциплину из списка.")
+            st.button("Показать пример: машинное обучение", key="try_demo", type="tertiary", on_click=demo)
+        if state.get("selected_course"):
+            render()
+    with right:
+        record()
+    with st.expander("Задать вопрос по учебному плану",
+                     expanded=state.get("question") is not None and not state.get("selected_course")):
+        plan_questions()
+    with st.expander("Учебный план по семестрам", expanded=st.query_params.get("semester") in TERM_CREDITS):
+        semester_catalogue()
+
+
+def graph_page():
+    heading("Граф дисциплин", "Стрелка идёт от предварительной дисциплины к предмету, где она нужна.")
+    focus = st.selectbox("Центр графа", ids, index=ids.index(state.get("selected_course") or "20"),
+                         format_func=lambda k: c[k]["title"], key="graph_focus")
+    scope = st.radio("Связи на схеме", ("Прямые", "Вся подготовка", "Где пригодится"),
+                     horizontal=True, key="graph_scope")
+    if scope == "Прямые":
+        nodes = {*nav.dag.predecessors(focus), *nav.dag.successors(focus), focus}
+    elif scope == "Вся подготовка":
+        nodes = nx.ancestors(nav.dag, focus) | {focus}
+    else:
+        nodes = nx.descendants(nav.dag, focus) | {focus}
+    graph = nav.dag.subgraph(nodes)
+    dot = ['digraph {', 'graph [rankdir=TB bgcolor="transparent" pad="0.15" nodesep="0.2"];',
+           'node [shape=box style="rounded,filled" fontname="Arial" fontsize=12 margin="0.13,0.10"];',
+           'edge [color="#8899B7" arrowsize=0.65];']
+    for k in sorted(nodes, key=int):
+        chosen = k == focus
+        done = k in nav.done
+        label = "\n".join(textwrap.wrap(nav.short(k), width=27)) + ("\nОсвоено" if done else "")
+        fill = "#102A63" if chosen else "#E1F2E9" if done else "#F3F6FB"
+        border = "#102A63" if chosen else "#4A876A" if done else "#A9B6CB"
+        fg = "#FFFFFF" if chosen else "#132744"
+        dot.append(f'n{k} [label={json.dumps(label,ensure_ascii=False)} tooltip={json.dumps(c[k]["title"],ensure_ascii=False)} '
+                   f'fillcolor="{fill}" color="{border}" fontcolor="{fg}"];')
+    dot.extend(f"n{before} -> n{after};" for before, after in graph.edges)
+    dot.append("}")
+    st.graphviz_chart("\n".join(dot), width="stretch", alt=f"Связи дисциплины {nav.short(focus)}")
+    st.caption(f"На схеме: {graph.number_of_nodes()} узлов, {graph.number_of_edges()} связей. "
+               "Синий узел выбран; освоенные предметы подписаны.")
+    with st.expander("Связи списком"):
+        if not graph.edges:
+            st.write("Для выбранного направления связей в каталоге нет.")
+        for before, after in sorted(graph.edges, key=lambda pair: tuple(map(int, pair))):
+            st.text(f"{nav.short(before)} → {nav.short(after)}")
+    st.button("Посмотреть маршрут этого предмета", on_click=choose, args=(focus,))
+
+
+def assistant_page():
+    heading("Интеллектуальный помощник", "Учебный план отвечает на вопросы о предметах и нагрузке. "
+            "Поиск по материалам показывает цитату, название документа и страницу.")
+    mode = st.radio("Где искать ответ", ("Учебный план", "Учебные материалы"), horizontal=True)
+    if mode == "Учебный план":
+        plan_questions()
+    elif LOCAL:
+        ui_library.materials_question()
+    else:
+        st.info("В публичной версии доступен учебный план. Личные документы и модели остаются на Вашем компьютере. "
+                "Для вопросов по материалам запустите run.bat.")
+
+
+st.html('<header class="system-nav"><div class="system-nav-inner">'
+        '<span class="brand">НИТУ МИСИС</span>'
+        '<span class="folio">Бизнес-информатика · МБИ-25-1-1</span></div></header>')
+sections = ("Главная", "Навигатор", "Помощник", "База знаний", "Граф", "Модели")
+with st.container(key="app_navigation"):
+    page = st.segmented_control("Раздел", sections, key="page", required=True, wrap=True,
+                                label_visibility="collapsed")
+with st.container(key="working_area"):
+    if LOCAL:
+        ui_library.auto_watch()
+    if page == "Главная":
+        home()
+    elif page == "Навигатор":
+        navigator_page()
+    elif page == "Помощник":
+        assistant_page()
+    elif page == "Граф":
+        graph_page()
+    elif page == "База знаний":
+        heading("База знаний", "Личные PDF и TXT, доступные для поиска с указанием источника.")
+        if LOCAL:
+            ui_library.knowledge()
+        else:
+            st.info("Управление документами доступно только на Вашем компьютере. "
+                    "Публичная версия не принимает файлы и не читает локальную библиотеку.")
+    elif page == "Модели":
+        heading("Модели и индекс", "Состояние локального поиска и подготовки ответов.")
+        if LOCAL:
+            ui_library.models(MODEL, USE_QWEN)
+        else:
+            st.info("Публичный режим: модели и личный индекс не подключаются. Для локальной версии используйте run.bat.")
+            st.write("Поиск по каталогу, граф дисциплин и зачётка работают без Ollama.")
+
+st.html('<div class="app-footer" role="contentinfo">Академический навигатор по дисциплинам и пререквизитам · '
+        'Выполнил: Тасс Герман Артемович, группа МБИ-25-1-1 (НИТУ МИСИС), 2026</div>')

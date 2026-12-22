@@ -7,7 +7,11 @@ dependencies = [
   "networkx>=3.3,<4",
   "chromadb>=1.0,<2",
   "streamlit>=1.45,<2",
-  "scikit-learn>=1.5,<2"
+  "scikit-learn>=1.5,<2",
+  "pypdf>=7.4.2",
+  "numpy>=1.26,<3",
+  "onnxruntime>=1.17,<2",
+  "tokenizers>=0.20,<2",
 ]
 [tool.uv]
 package = false

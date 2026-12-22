@@ -51,7 +51,13 @@ def main() -> int:
                 "--logger.hideWelcomeMessage=true",
             ],
             cwd=ROOT,
-            env={**os.environ, "NAVIGATOR_ENABLE_OLLAMA": os.getenv("NAVIGATOR_ENABLE_OLLAMA", "1")},
+            env={
+                **os.environ,
+                "NAVIGATOR_LOCAL": "1",
+                "ANONYMIZED_TELEMETRY": "False",
+                "ORT_DISABLE_TELEMETRY": "1",
+                "NAVIGATOR_ENABLE_OLLAMA": os.getenv("NAVIGATOR_ENABLE_OLLAMA", "1"),
+            },
         )
     except OSError as exc:
         print(f"Не удалось запустить приложение: {exc}", file=sys.stderr)

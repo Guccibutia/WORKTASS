@@ -124,3 +124,35 @@
 
 .stApp .st-key-result .route-heading {margin:0 0 6px;padding:0;scroll-margin-top:54px}
 .app-footer {margin-top:24px;padding-top:12px;border-top:1px solid #E5E7EB;color:#6B7280;font-size:12px}
+
+/* Навигация и обзор программы */
+:root {--nav:#10275B;--muted:#52647A;--line:#CDD7E3;--row-line:#E2E8F0}
+.stApp {background:#F8FAFD}
+.block-container {max-width:1180px;padding-top:74px}
+.system-nav {height:52px}
+.system-nav-inner {max-width:1180px}
+.brand {font-size:17px;font-weight:730;letter-spacing:.015em}
+.folio {font-size:13px;color:#E3EBF8}
+.st-key-app_navigation {margin-bottom:20px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.st-key-app_navigation button {border:1px solid transparent!important;padding:4px 12px;min-height:36px;border-radius:6px}
+.st-key-app_navigation button[aria-checked=true],.st-key-app_navigation button[aria-pressed=true] {background:#E5ECFB!important;color:var(--nav)!important;border-color:#CEDAF0!important}
+.st-key-working_area {padding:clamp(16px,2.4vw,32px);background:white;border:1px solid #DCE4EF;border-radius:12px}
+.st-key-working_area .section-head {margin:0 0 14px;max-width:780px}
+.stApp .section-head h1 {font:680 clamp(24px,3vw,34px)/1.16 var(--font);letter-spacing:-.03em;color:var(--nav);margin:0 0 7px;padding:0}
+.stApp .section-desc {font:400 15px/1.5 var(--font);color:#445672;max-width:710px;margin:0}
+.stApp .section-label {margin:0 0 7px;color:#496180;letter-spacing:.055em;text-transform:uppercase;font:650 11px/1.4 var(--font)}
+.st-key-progress {background:#F5F8FC;border-color:#D7E1EE;border-radius:9px}
+.meter {height:6px;border-radius:3px}
+.st-key-working_area [data-testid=stExpander] {background:#fff}
+[data-testid=stGraphVizChart] {border:1px solid #DFE6EF;border-radius:8px;overflow:auto;background:#FCFDFF}
+@media (max-width:690px) {
+  .block-container {padding:65px 10px 24px}
+  .system-nav {height:46px}
+  .system-nav-inner {padding-inline:13px}
+  .brand {font-size:14px}.folio {font-size:11px}
+  .st-key-app_navigation {margin-bottom:8px;padding-bottom:7px}
+  .st-key-app_navigation button {padding-inline:8px;min-height:40px}
+  .st-key-working_area {padding:14px 12px;border-radius:8px}
+  .stApp .section-desc {font-size:14px}
+  .st-key-working_area [data-testid=stRadio] div[role=radiogroup] {flex-wrap:wrap}
+}
