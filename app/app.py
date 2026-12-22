@@ -156,8 +156,9 @@ def example_questions():
             f"Какие экзамены {ordinal} семестре?",
             f"Какие зачёты {ordinal} семестре?",
         ])
-    questions.extend(row["title"] for row in data["courses"])
-    questions.extend(f"Сколько часов: {row['title']}?" for row in data["courses"])
+    labels = [r["title"] + (" (факультатив)" if r["optional"] else "") for r in data["courses"]]
+    questions.extend(labels)
+    questions.extend(f"Сколько часов: {label}?" for label in labels)
     return list(dict.fromkeys(questions))
 
 
@@ -365,11 +366,25 @@ def render():
     keys=r["keys"]
     with st.container(key="result"):
         from_question=not state.get("selected_course")
+        if r["mode"] == "card":
+            k = keys[0]
+            title, *details = r["text"].splitlines()
+            st.html(f'<h3 id="route-result" class="route-heading">{escape(title)}</h3>')
+            for detail in details:
+                st.write(detail)
+            if k == "2":
+                course_action("1", "optional_language_card")
+            route(k)
+            if c[k]["note"]:
+                hint(c[k]["note"])
+            source(k)
+            return
         sample=state.get("demo_route",False) and r["mode"]=="route" and keys==["20"]
         if from_question:
             st.html('<div class="eyebrow" id="route-result">Ответ по учебному плану</div>')
             st.caption(q or "Пустой вопрос")
-            st.write(r["text"])
+            for line in r["text"].splitlines():
+                st.write(line)
             if len(keys)==1 and r["mode"] in {"route","info","people"}:
                 k=keys[0]
                 steps=nav.route(k)["layers"] if r["mode"]=="route" and k not in nav.done else []
@@ -580,7 +595,7 @@ def navigator_page():
                 if "course_choice" not in state and selected in c:
                     state.course_choice = selected
                 st.selectbox("Выберите предстоящую дисциплину", ids, index=None,
-                             format_func=lambda k: c[k]["title"] + (" · факультатив" if c[k]["optional"] else ""),
+                             format_func=lambda k: c[k]["title"] + (" · факультатив" if c[k]["optional"] else " · основной курс" if k == "2" else ""),
                              placeholder="Выберите предстоящую дисциплину", key="course_choice", label_visibility="collapsed")
             with action:
                 st.button("Проверить подготовку к курсу", key="show_course", type="primary",

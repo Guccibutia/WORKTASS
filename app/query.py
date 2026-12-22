@@ -36,7 +36,7 @@ def mentions(nav,q):
             for m in re.finditer(r"(?<!\w)"+re.escape(label)+r"(?!\w)",q):
                 exact.append((m.start(),m.end(),key))
     chosen=[]
-    for start,end,key in sorted(exact,key=lambda x:(-(x[1]-x[0]),x[0],int(x[2]))):
+    for start,end,key in sorted(exact,key=lambda x:(-(x[1]-x[0]),x[0],nav.c[x[2]]["optional"],int(x[2]))):
         if not any(start<b and a<end for a,b,_ in chosen):
             chosen.append((start,end,key))
     for key,pattern in ALIASES.items():
@@ -47,12 +47,12 @@ def mentions(nav,q):
 
 
 def identify(nav,q):
-    named=q.strip(" .?!:;")
-    if named=="иностранный язык":
-        return ["2","1"]
     keys=list(dict.fromkeys(key for _,_,key in mentions(nav,q)))
-    if "иностранн" in q and set(keys) <= {"1","2"}:
-        return ["1"] if "факультатив" in q else ["2","1"]
+    if re.search(r"\bиностранн\w*\s+язык\w*",q) and set(keys) <= {"1","2"}:
+        if re.search(r"сравн|отлич|разниц|основн\w*\s+и\s+факультатив", q):
+            return ["2", "1"]
+        optional = "факультатив" in q and not re.search(r"(?:без|не)\s+факультатив", q)
+        return ["1" if optional else "2"]
     return keys
 
 
@@ -322,6 +322,10 @@ def title_matches(nav,q):
     """Короткий запрос сопоставляется с началом названия, а не только с оценкой сходства."""
     literal=q.strip(" .?!:;")
     exact=[k for k,c in nav.c.items() if literal in {clean(c["title"]),clean(c["short"])}]
+    if len(exact) > 1:
+        primary = [k for k in exact if not nav.c[k]["optional"]]
+        if len(primary) == 1 and literal == clean(nav.c[primary[0]]["title"]):
+            return primary
     if exact:return exact
     words=re.findall(r"[^\W_]+",q)
     if not 1<=len(words)<=3 or not any(len(word)>=4 for word in words):
@@ -357,6 +361,27 @@ def suggest_titles(nav,q):
                 if min(ratios)>=token_threshold and mean>=mean_threshold:
                     scores[key]=max(scores.get(key,0),mean)
     return sorted(scores,key=lambda key:(-scores[key],int(key)))[:3]
+
+
+def course_card(nav, key, *, terms=None, preparation=True):
+    """Название, общая нагрузка и контроль без суммирования одноимённых курсов."""
+    row = nav.c[key]
+    periods = sorted((n for n in row["terms"] if terms is None or n in terms), key=int)
+    title = row["title"] + (" (факультатив)" if row["optional"] else "")
+    lines = [title]
+    if len(periods) > 1:
+        total = sum(row["terms"][n][0] for n in periods)
+        lines.append(f"Всего: {36 * total} ч. ({total} з. е.).")
+    for n in periods:
+        credits, control = row["terms"][n]
+        lines.append(f"{n}-й семестр: {36 * credits} ч. ({credits} з. е.), {control}.")
+    if preparation and row["url"] and not row["requirements"] and not row["external"]:
+        lines.append("В рабочей программе нет требований к предварительной подготовке.")
+    if preparation and key in nav.done:
+        lines.append("В зачётке дисциплина отмечена как пройденная.")
+    if key == "2":
+        lines.append("Факультатив по иностранному языку учитывается отдельно.")
+    return "\n".join(lines)
 
 
 def answer(nav,question,hits,selected=None):
@@ -489,7 +514,12 @@ def answer(nav,question,hits,selected=None):
         if re.search("как записаться|как попасть|допуск|зачисл|можно ли",q):
             return result("Условия официального допуска в каталоге не указаны. Ниже — подготовка по рабочей программе.",keys,"route")
         explicit_topic=re.search(r"чему учат|что изуча|о чем|темы",q)
-        if not explicit_topic and (re.search(r"час|экзам|семестр|\bкогда\b|зачет|кредит|з\. ?е|контрол|сколько|курсовая",workload_q) or re.search(r"како\w*\s+курс",workload_q)):
+        if not explicit_topic and (re.search(r"объем|нагрузк|трудоемкост|час|экзам|семестр|\bкогда\b|зачет|кредит|з\. ?е|контрол|сколько|курсовая",workload_q) or re.search(r"како\w*\s+курс",workload_q)):
+            if k in {"1", "2"}:
+                in_scope = ([term] if term else [n for n in c["terms"] if (int(n)+1)//2 == int(year)]
+                            if year else list(c["terms"]))
+                if in_scope and all(n in c["terms"] for n in in_scope):
+                    return result(course_card(nav, k, terms=in_scope, preparation=False), keys)
             if term and term not in c["terms"]:
                 return result(f"В {term}-м семестре этой дисциплины нет. По учебному плану: {workload(c)}.",keys)
             if year and not term:
@@ -510,6 +540,9 @@ def answer(nav,question,hits,selected=None):
             return result("Эту дисциплину указывают в разделе 2.1 следующих программ." if linked else "Дальнейшие связи по разделам 2.1 не найдены.",linked or keys,"list")
         if explicit_topic or re.search(r"\b(?:rag|llm|sql|postgres\w*|dbeaver)\b",q):
             return result(c["title"]+". "+(c["note"] if k=="20" else c["topic"]+"."),keys)
+    bare = bool(title_keys) or bool(selected)
+    if bare and c["url"] and not c["requirements"] and not c["external"]:
+        return result(course_card(nav, k), keys, "card")
     plan=nav.route(k)
     if k in nav.done:text="Эта дисциплина уже отмечена как пройденная."
     elif not c["url"]:text="Сведения о нагрузке есть в плане. Требования к подготовке нужно уточнить на кафедре."
@@ -518,6 +551,6 @@ def answer(nav,question,hits,selected=None):
         text=f"{nav.short(k)}: в маршруте подготовки ещё {count} {plural}."
     elif c["external"]:text="Часть требований не удалось сопоставить с этим планом."
     elif c["requirements"]:text="Все дисциплины из списка подготовки уже отмечены."
-    else:text="В пункте 2.1 предварительные дисциплины не указаны."
+    else:text=f"«{nav.short(k)}»: в рабочей программе нет требований к предварительной подготовке."
     return result(text,keys,"route")
 
