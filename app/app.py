@@ -4,6 +4,7 @@ import re
 from time import monotonic
 from urllib.parse import urlencode
 import streamlit as st
+from sklearn.feature_extraction.text import TfidfVectorizer
 from navigator import load, Navigator, workload
 from search import ChromaSearch
 from query import answer
@@ -109,8 +110,59 @@ def demo():
     state.demo_route=True
 
 
+def example_questions():
+    questions = [
+        "Сколько часов в программе?",
+        "Сколько часов на первом курсе?",
+        "Сколько часов на втором курсе?",
+        "Сколько зачётных единиц в программе?",
+        "Что нужно пройти перед машинным обучением?",
+        "Нужны ли базы данных перед машинным обучением?",
+        "Сколько часов по машинному обучению?",
+        "Сколько часов по базам данных?",
+        "Сколько часов по информационной безопасности?",
+        "Какие дисциплины по выбору?",
+        "Какие есть практики?",
+        "Сколько зачётных единиц у меня?",
+        "Что сдавать в третьем семестре?",
+    ]
+    for ordinal in ("в первом", "во втором", "в третьем", "в четвёртом"):
+        questions.extend([
+            f"Сколько часов {ordinal} семестре?",
+            f"Сколько зачётных единиц {ordinal} семестре?",
+            f"Какие дисциплины {ordinal} семестре?",
+            f"Какие экзамены {ordinal} семестре?",
+            f"Какие зачёты {ordinal} семестре?",
+        ])
+    questions.extend(row["title"] for row in data["courses"])
+    questions.extend(f"Сколько часов: {row['title']}?" for row in data["courses"])
+    return list(dict.fromkeys(questions))
+
+
+@st.cache_resource
+def suggestion_index(questions):
+    vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
+    matrix = vectorizer.fit_transform([q.lower().replace("ё", "е") for q in questions])
+    return vectorizer, matrix
+
+
+def nearest_questions(question):
+    candidates = tuple(example_questions())
+    vectorizer, matrix = suggestion_index(candidates)
+    vector = vectorizer.transform([question.replace("ё", "е")])
+    scores = (matrix @ vector.T).toarray().ravel()
+    scored = sorted(zip(scores, candidates), key=lambda x: -x[0])
+    # Zero similarity cannot establish even a tentative connection.
+    return [label for score, label in scored if score > 0.0][:3]
+
+
+def ask_suggestion(question):
+    state.draft = question
+    ask()
+
+
 def ask():
-    question=state.get("draft", "").strip()
+    question=(state.get("draft") or "").strip()[:500]
     if question!=state.get("question"):
         cancel_citation()
     state.pop("demo_route",None)
@@ -295,6 +347,9 @@ def render():
                     show_local_citation(q,k)
                 if c[k]["url"]:
                     link(c[k]["url"],3,"Рабочая программа курса ↗")
+                if r["mode"] == "info" and re.search(r"час|экзам|семестр|зач[её]т|кредит|контрол", q.lower()):
+                    for page in sorted({3 if int(n) < 3 else 4 for n in c[k]["terms"]}):
+                        link(data["plan"], page, f"Учебный план · {page - 2} курс ↗")
                 return
         else:
             st.html(f'<h3 id="route-result" class="route-heading">{escape(r["text"])}</h3>')
@@ -307,9 +362,18 @@ def render():
             hint("Например: «Нужен ли Python для машинного обучения?»")
             st.button("Посмотреть подготовку к машинному обучению",key="python_ml",on_click=choose,args=("20",))
         elif r["mode"]=="no_match":
-            hint("Введите слово из названия, например «машинное», или выберите дисциплину из списка.")
-        elif r["mode"]=="total":
-            link(data["plan"],3,"Источник · учебный план ↗")
+            related = nearest_questions(q)
+            if related:
+                hint("Возможно, вы имели в виду:")
+                for i, question in enumerate(related):
+                    st.button(question, key=f"near_question_{i}", type="tertiary",
+                              on_click=ask_suggestion, args=(question,))
+            else:
+                hint("Начните с названия дисциплины или уточните курс или семестр.")
+        elif r["mode"].startswith("total"):
+            pages = (3,) if r["mode"] == "total1" else (4,) if r["mode"] == "total2" else (3, 4)
+            for page in pages:
+                link(data["plan"],page,f"Учебный план · {page - 2} курс ↗")
         elif r["mode"].startswith("term") or r["mode"]=="list":
             for k in keys:
                 term=r["mode"][-1] if r["mode"].startswith("term") else None
@@ -319,7 +383,8 @@ def render():
                 else:
                     st.button(label,key="answer_"+k,type="tertiary",on_click=choose,args=(k,))
                     hint(workload(c[k],term))
-            if keys:link(data["plan"],4 if r["mode"] in ("term3","term4") else 3,"Источник · учебный план ↗")
+            if keys or r["mode"].startswith("term"):
+                link(data["plan"],4 if r["mode"] in ("term3","term4") else 3,"Источник · учебный план ↗")
         elif keys:
             k=keys[0]
             if r["mode"]=="route":
@@ -440,11 +505,13 @@ with st.container(key="working_area"):
             render()
         with st.container(key="extra_questions"):
             with st.expander("Задать вопрос по учебному плану",expanded=answered_question):
-                hint("Например: «Сколько часов в программе?» или «Что сдавать в третьем семестре?»")
+                hint("Начните печатать — появятся подходящие вопросы. Выберите вариант или введите свой вопрос, нажмите Enter, затем «Найти ответ».")
                 with st.form("ask",border=False):
                     field,action=st.columns([82,18],gap="small",vertical_alignment="center")
                     with field:
-                        st.text_input("Вопрос по учебному плану",key="draft",placeholder="Вопрос или слово из названия курса",max_chars=500,label_visibility="collapsed")
+                        st.selectbox("Вопрос по учебному плану",example_questions(),index=None,
+                                     key="draft",placeholder="Например, сколько часов…",
+                                     accept_new_options=True,filter_mode="fuzzy",label_visibility="collapsed")
                     with action:
                         st.form_submit_button("Найти ответ",type="secondary",on_click=ask,width="stretch")
                 if answered_question:
