@@ -509,7 +509,7 @@ with st.container(key="working_area"):
             st.html('<h1>Подготовка к курсу</h1>'
                     '<p class="intro-copy">Выберите предстоящую дисциплину. Навигатор покажет, что повторить и в каком порядке, с учётом уже пройденного.</p>'
                     + ('<p class="hint" style="margin:5px 0 0">Автономный режим: поиск и граф связей работают без локальной модели.</p>'
-                       if not LOCAL_MODEL_ENABLED else ''))
+                       if not LOCAL_MODEL_ENABLED else '<p class="hint" style="margin:5px 0 0">Поиск и граф связей работают автономно. Подбор фрагмента РПД доступен при наличии локальной модели.</p>'))
         with st.container(key="search_panel"):
             field,action=st.columns([66,34],gap="small",vertical_alignment="center")
             with field:
