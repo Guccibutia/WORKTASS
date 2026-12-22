@@ -1,4 +1,4 @@
-"""Read the MISIS plan and use section 2.1 of each syllabus for directed edges."""
+"""Граф дисциплин по учебному плану МИСИС и разделам 2.1 РПД."""
 import json
 from pathlib import Path
 import networkx as nx
@@ -59,8 +59,8 @@ class Navigator:
         return "Подготовка учтена" if self.c[k]["requirements"] else "Нет указанных требований"
 
     def route(self,k):
-        # Both alternatives in each referenced plan block have identical predecessors.
-        # Keep raw edges for citations and combine alternatives only for planning.
+        # У альтернатив одинаковые предшественники. Связи сохраняются для ссылок,
+        # а при построении маршрута альтернативы учитываются один раз.
         required=nx.ancestors(self.dag,k)
         direct=self.c[k]["requirements"]
         def unique(keys):
