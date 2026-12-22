@@ -82,9 +82,12 @@ def relation_direction(nav,q,keys):
 
 
 def semester_reference(q):
-    m=re.search(r"\b(?:([1-4])(?:-?[йм])?|перв\w*|втор\w*|трет\w*|четверт\w*)\s+семестр|\bсеместр\s*([1-4])\b",q)
-    return (m[1] or m[2] or dict(пер='1',вто='2',тре='3',чет='4')[m[0][:3]]) if m else None
-
+    ordinal = r"(?:[1-4](?:-?(?:й|м|ом|го|ый|ой|ий))?|перв\w*|втор\w*|трет\w*|четверт\w*)"
+    m = re.search(r"\b(" + ordinal + r")\s+семестр\w*|\bсеместр\s*([1-4])\b", q)
+    if not m:
+        return None
+    ref = m[1] or m[2]
+    return ref[0] if ref[0].isdigit() else dict(пер="1", вто="2", тре="3", чет="4")[ref[:3]]
 
 def semester_totals(nav,keys,n,include_optional=False):
     counted=set()
@@ -98,6 +101,84 @@ def semester_totals(nav,keys,n,include_optional=False):
         credits+=row["terms"][n][0]
         count+=1
     return credits,count
+
+# Only normalise near spellings of workload terms; never infer a discipline or a number.
+_WORKLOAD_SPELLINGS = {
+    "сколько": ("сколько", "сколко", "скока", "сколк", "сколька", "сколлько"),
+    "часов": ("часов", "часав", "часоф", "часо", "часы", "часа", "час"),
+    "курсе": ("курси", "курсс", "курцсе"),
+    "семестре": ("семестир", "семестри", "семесторе", "сместре"),
+    "первом": ("первом", "провом", "пером", "первам", "первм", "перовом", "перввом"),
+    "втором": ("втором", "втром", "вторм", "вторам"),
+    "третьем": ("третьем", "третем", "третим"),
+    "четвертом": ("четвертом", "четвртом", "четвертам"),
+}
+
+def workload_question(q):
+    replacements = {
+        variant: canonical
+        for canonical, variants in _WORKLOAD_SPELLINGS.items()
+        for variant in variants
+    }
+    return re.sub(r"\b\w+\b", lambda m: replacements.get(m[0], m[0]), q)
+
+def year_reference(q):
+    ordinal = r"(?:перв\w*|втор\w*|[12](?:-?(?:й|м|ом|го|ый|ой))?)"
+    match = re.search(r"\b(" + ordinal + r")\s+(?:курс(?:е|а|у|ом)?|год(?:у|а|ом|е)?)\b", q)
+    if not match:
+        match = re.search(r"\b(?:курс|год)\s+([12])\b", q)
+    if match:
+        ref = match[1]
+        return "1" if ref.startswith(("1", "перв")) else "2"
+    return None
+
+def facultative_scope(q):
+    if re.search(r"без\s+факультатив|(?:не\s+учитывая|не\s+включая)\s+факультатив", q):
+        return "exclude"
+    if re.search(r"\b(?:с|вместе с|включая|учитывая|с учетом|с учётом|плюс)\s+факультатив", q):
+        return "include"
+    return "only" if "факультатив" in q else "exclude"
+
+def workload_totals(nav, terms, optional_scope):
+    total = 0
+    for term in terms:
+        rows = nav.semester(term)
+        if optional_scope == "only":
+            rows = [k for k in rows if nav.c[k]["optional"]]
+        total += semester_totals(nav, rows, term, include_optional=optional_scope != "exclude")[0]
+    return total
+
+def workload_text(credits):
+    hours = f"{credits * 36:,}".replace(",", " ")
+    return f"{credits} з. е., {hours} академических часов"
+
+def workload_answer(nav, q, term, year):
+    optional_scope = facultative_scope(q)
+    tail = {
+        "exclude": "без факультативов",
+        "include": "с факультативами",
+        "only": "только факультативы",
+    }[optional_scope]
+    if term:
+        terms = [term]
+        label = f"{term}-й семестр"
+        mode = "term" + term
+    elif year:
+        terms = ["1", "2"] if year == "1" else ["3", "4"]
+        label = f"{year}-й курс"
+        mode = "total" + year
+    else:
+        first = workload_totals(nav, ["1", "2"], optional_scope)
+        second = workload_totals(nav, ["3", "4"], optional_scope)
+        return (f"За всю программу ({tail}): {workload_text(first + second)}. "
+                f"1-й курс: {workload_text(first)}; 2-й курс: {workload_text(second)}.", [], "total")
+    credits = workload_totals(nav, terms, optional_scope)
+    keys = nav.semester(term) if term else []
+    if term and optional_scope == "only":
+        keys = [k for k in keys if nav.c[k]["optional"]]
+    elif term and optional_scope == "exclude":
+        keys = [k for k in keys if not nav.c[k]["optional"]]
+    return f"{label} ({tail}): {workload_text(credits)}.", keys, mode
 
 def title_matches(nav,q):
     """Use literal catalogue title prefixes for short searches, never a guess from scores."""
@@ -142,7 +223,9 @@ def suggest_titles(nav,q):
 
 def answer(nav,question,hits,selected=None):
     q=clean(question)
-    term=semester_reference(q)
+    workload_q=workload_question(q)
+    term=semester_reference(q) or semester_reference(workload_q)
+    year=year_reference(workload_q)
     def result(text,keys=(),mode="info"):
         return dict(text=text,keys=list(keys),mode=mode)
     if not q:return result("Введите вопрос или выберите дисциплину.")
@@ -164,8 +247,17 @@ def answer(nav,question,hits,selected=None):
         return result("По учебному плану производственная практика во втором семестре. На предоставленном экране Moodle она видна осенью: это не меняет семестр в плане. Точные даты практики уточните у руководителя.",["28"])
     if not selected and re.search("какие.*практик|список практик",q) and "семестр" not in q:
         return result("В плане три практики.",["28","26","27"],"list")
-    if not selected and "семестр" not in q and not identify(nav,q) and "сколько" in q and re.search(r"зачетн|кредит|часов|з\.\s?е",q) and re.search(r"всего|программ|в (?:учебном )?плане",q):
-        return result("В плане 120 зачётных единиц, или 4 320 академических часов. Факультативы сверх этого объёма.",[],"total")
+    if not selected and not identify(nav,q):
+        asks_volume = re.search(r"\b(?:сколько|объем|нагрузк\w*|трудоемкост\w*)\b", workload_q)
+        volume_unit = re.search(r"\b(?:часов|зачетн\w*|кредит\w*)\b|з\.\s?е\b|(?:^|\s)ч\.", workload_q)
+        unrestricted = not re.search(r"по выбору|на выбор|экзам|практик|курсов\w*\s+работ|зачет(?:ы|ов|а|ом|ами|ах|у)\b", q)
+        # A workload question about several courses needs a clear scope, not a guessed total.
+        if asks_volume and (volume_unit or re.search(r"\b(?:объем|нагрузк\w*|трудоемкост\w*)\b", workload_q)) and unrestricted:
+            both_years = re.search(r"\b(?:по\s+курсам|по\s+годам|за\s+два\s+года|оба\s+курса|обоих\s+курсах|за\s+2\s+года)\b|\b(?:[12](?:-?[йм])?|перв\w*|втор\w*)(?:\s+курс\w*)?\s+и\s+(?:[12](?:-?[йм])?|перв\w*|втор\w*)\s+курс", workload_q)
+            if term or year or both_years or re.search(r"всего|программ|магистратур|в (?:учебном )?плане|за все время", workload_q):
+                return result(*workload_answer(nav, workload_q, term, None if both_years else year))
+            if re.search(r"\b(?:курс\w*|семестр\w*|год\w*)\b",workload_q):
+                return result("Уточните, за какой период нужна нагрузка: 1-й или 2-й курс, конкретный семестр или вся программа.", [], "no_match")
     title_keys=title_matches(nav,q) if not selected else []
     if len(title_keys)>1:
         return result("В плане есть несколько совпадений. Выберите курс, к которому вы готовитесь.",title_keys,"list")
