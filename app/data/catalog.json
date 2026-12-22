@@ -1,0 +1,770 @@
+{
+  "program": "Информационная бизнес-аналитика",
+  "cohort": "МБИ-25-1",
+  "plan": "https://misis.ru/sveden/files/vim/38.04.05-MBI-25-1.plx(2).pdf",
+  "courses": [
+    {
+      "id": "10",
+      "title": "Организация и технология научных исследований и педагогической деятельности",
+      "short": "Организация научных исследований",
+      "terms": {
+        "1": [
+          3,
+          "зачёт"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "В. С. Литвяк"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eio/Organizaciya_i_texnologiya_nauchnyx_issledovanii(23).pdf",
+      "note": "",
+      "topic": "Организация научной и педагогической деятельности"
+    },
+    {
+      "id": "2",
+      "title": "Иностранный язык",
+      "short": "Иностранный язык",
+      "terms": {
+        "1": [
+          3,
+          "зачёт"
+        ],
+        "2": [
+          3,
+          "зачёт с оценкой"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "О. Г. Россихина"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/rio/Inostrannyi_yazyk(130).pdf",
+      "note": "В программе практик иностранный язык указан без кода. Для связи использован основной курс.",
+      "topic": "Иностранный язык для учёбы и профессионального общения"
+    },
+    {
+      "id": "8",
+      "title": "Моделирование и анализ бизнес-процессов",
+      "short": "Моделирование и анализ процессов",
+      "terms": {
+        "1": [
+          3,
+          "зачёт с оценкой"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "М. С. Кузнецова",
+        "Е. А. Крюкова"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/rit/Modelirovanie_i_analiz_biznes-processov(29).pdf",
+      "note": "",
+      "topic": "Моделирование процессов организации"
+    },
+    {
+      "id": "15",
+      "title": "Системно-архитектурные решения в корпоративном управлении",
+      "short": "Системно-архитектурные решения",
+      "terms": {
+        "1": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "М. В. Ушакова",
+        "В. Е. Пятецкий"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/auf/Sistemno-arxitekturnye_resheniya_v_korporativnom_upravlenii(17).pdf",
+      "note": "",
+      "topic": "Архитектура корпоративных систем"
+    },
+    {
+      "id": "7",
+      "title": "Методы построения баз данных и хранилищ данных",
+      "short": "Базы и хранилища данных",
+      "terms": {
+        "1": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/zio/Metody_postroeniya_baz_dannyx_i(3).pdf",
+      "note": "",
+      "topic": "Проектирование баз данных, SQL, PostgreSQL и DBeaver"
+    },
+    {
+      "id": "17",
+      "title": "Современные математические методы принятия многокритериальных решений",
+      "short": "Многокритериальные решения",
+      "terms": {
+        "1": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "В. В. Макаров",
+        "А. А. Рубчинский"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/zit/Sovremennye_matematicheskie_metody_prinyatiya_mnogokriterialynyx(3).pdf",
+      "note": "",
+      "topic": "Выбор решения по нескольким критериям"
+    },
+    {
+      "id": "3",
+      "title": "Информационная бизнес-аналитика в цифровой экономике",
+      "short": "Бизнес-аналитика в цифровой экономике",
+      "terms": {
+        "1": [
+          3,
+          "зачёт"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "В. С. Литвяк"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eih/Informacionnaya_biznes-analitika_v_cifrovoi_ekonomike(8).pdf",
+      "note": "",
+      "topic": "Организация бизнес-аналитики в цифровой экономике"
+    },
+    {
+      "id": "9",
+      "title": "Научный семинар по направлению подготовки",
+      "short": "Научный семинар",
+      "terms": {
+        "1": [
+          5,
+          "зачёт"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "В. С. Литвяк"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/zik/Nauchnyi_seminar_po_napravleniyu_podgotovki(19).pdf",
+      "note": "",
+      "topic": "Анализ результатов исследований"
+    },
+    {
+      "id": "1",
+      "title": "Иностранный язык",
+      "short": "Иностранный язык (факультатив)",
+      "terms": {
+        "1": [
+          2,
+          "зачёт"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "С. Г. Меркулова"
+      ],
+      "choice": "",
+      "optional": true,
+      "url": "https://misis.ru/sveden/files/eix/Inostrannyi_yazyk_(2)(78).pdf",
+      "note": "",
+      "topic": "Научная речь на иностранном языке"
+    },
+    {
+      "id": "14",
+      "title": "Русский язык как иностранный",
+      "short": "Русский как иностранный",
+      "terms": {
+        "1": [
+          2,
+          "зачёт"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [
+        "Т. Е. Тимошенко",
+        "В. Л. Шувалов"
+      ],
+      "choice": "",
+      "optional": true,
+      "url": "https://misis.ru/sveden/files/aij/Russkii_yazyk_kak_inostrannyi(133).pdf",
+      "note": "",
+      "topic": "Русский язык для иностранных студентов"
+    },
+    {
+      "id": "5",
+      "title": "Методология моделирования и совершенствования бизнес-процессов",
+      "short": "Методология моделирования процессов",
+      "terms": {
+        "2": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "7",
+        "10",
+        "15",
+        "17"
+      ],
+      "external": [],
+      "authors": [
+        "М. С. Кузнецова",
+        "Е. А. Крюкова"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/rir/Metodologiya_modelirovaniya_i_sovershenstvovaniya_biznes-processov(16).pdf",
+      "note": "",
+      "topic": "Управление и совершенствование бизнес-процессов"
+    },
+    {
+      "id": "24",
+      "title": "Цифровые модели и технологии в управлении материалопотоком (SCM)",
+      "short": "Управление материалопотоком (SCM)",
+      "terms": {
+        "2": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "3",
+        "10",
+        "15"
+      ],
+      "external": [],
+      "authors": [
+        "С. А. Котеленко",
+        "В. Е. Пятецкий",
+        "Е. С. Басараб"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eip/Cifrovye_modeli_i_texnologii_v_upravlenii_materialopotokom_(SCM)(7).pdf",
+      "note": "",
+      "topic": "Цепи поставок и материальные потоки"
+    },
+    {
+      "id": "22",
+      "title": "Управление информационной безопасностью",
+      "short": "Информационная безопасность",
+      "terms": {
+        "2": [
+          3,
+          "зачёт"
+        ]
+      },
+      "requirements": [
+        "3",
+        "9",
+        "15"
+      ],
+      "external": [],
+      "authors": [
+        "В. С. Литвяк"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eic/Upravlenie_informacionnoi_bezopasnostyyu(16).pdf",
+      "note": "",
+      "topic": "Методы и инструменты информационной безопасности"
+    },
+    {
+      "id": "19",
+      "title": "Теория и практика IT-аудита",
+      "short": "IT-аудит",
+      "terms": {
+        "2": [
+          3,
+          "зачёт"
+        ]
+      },
+      "requirements": [
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "В. В. Иванов",
+        "В. С. Литвяк"
+      ],
+      "choice": "1",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/zin/Teoriya_i_praktika_IT-audita(21).pdf",
+      "note": "",
+      "topic": "Организация и проведение ИТ-аудита"
+    },
+    {
+      "id": "4",
+      "title": "Контроллинг в интегрированных системах управления",
+      "short": "Контроллинг",
+      "terms": {
+        "2": [
+          3,
+          "зачёт"
+        ]
+      },
+      "requirements": [
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "Н. О. Вихрова",
+        "В. Е. Пятецкий"
+      ],
+      "choice": "1",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/ain/Kontrolling_v_integrirovannyx_sistemax_upravleniya(13).pdf",
+      "note": "",
+      "topic": "Разработка систем контроллинга"
+    },
+    {
+      "id": "6",
+      "title": "Методология проектирования и управления IT - проектами",
+      "short": "Управление IT-проектами",
+      "terms": {
+        "2": [
+          3,
+          "зачёт"
+        ],
+        "3": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "3",
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "А. В. Долгоруков"
+      ],
+      "choice": "2",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/zit/Metodologiya_proektirovaniya_i_upravleniya_IT(9).pdf",
+      "note": "",
+      "topic": "Методологии и инструменты управления ИТ-проектами"
+    },
+    {
+      "id": "11",
+      "title": "Проектно-продуктовая трансформация в корпоративных информационных системах",
+      "short": "Проектно-продуктовая трансформация",
+      "terms": {
+        "2": [
+          3,
+          "зачёт"
+        ],
+        "3": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "3",
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "В. Е. Пятецкий"
+      ],
+      "choice": "2",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eie/Proektno-produktovaya_transformaciya_v_korporativnyx_informacionnyx(9).pdf",
+      "note": "",
+      "topic": "Переход от проектов к продуктам в корпоративных системах"
+    },
+    {
+      "id": "29",
+      "title": "Научно-исследовательская работа",
+      "short": "Научно-исследовательская работа",
+      "terms": {
+        "2": [
+          5,
+          "зачёт"
+        ],
+        "3": [
+          5,
+          "зачёт"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [],
+      "choice": "",
+      "optional": false,
+      "url": "",
+      "note": "В реестре не найдена отдельная программа НИР для этого плана.",
+      "topic": "НИР во втором и третьем семестрах"
+    },
+    {
+      "id": "28",
+      "title": "Производственная практика по получению профессиональных умений и опыта профессиональной деятельности",
+      "short": "Производственная практика",
+      "terms": {
+        "2": [
+          6,
+          "зачёт"
+        ]
+      },
+      "requirements": [
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "А. А. Шатрова",
+        "В. Е. Пятецкий"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eis/Proizvodstvennaya_praktika_po_polucheniyu_professionalynyx(136).pdf",
+      "note": "В Moodle курс виден осенью 2026 года. По учебному плану практика относится ко второму семестру.",
+      "topic": "Анализ предметной области на практике"
+    },
+    {
+      "id": "20",
+      "title": "Технологии анализа данных и машинное обучение",
+      "short": "Анализ данных и машинное обучение",
+      "terms": {
+        "3": [
+          5,
+          "экзамен и курсовая работа"
+        ]
+      },
+      "requirements": [
+        "5",
+        "7",
+        "10",
+        "17"
+      ],
+      "external": [],
+      "authors": [
+        "С. А. Котеленко",
+        "Е. С. Басараб"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eip/Texnologii_analiza_dannyx_i_mashinnoe(11).pdf",
+      "note": "В программе есть классификация, прогнозирование и кластеризация. В лекции 8 разбирают большие языковые модели и RAG (с. 5).",
+      "topic": "Классификация, прогнозирование, кластеризация, большие языковые модели и RAG"
+    },
+    {
+      "id": "12",
+      "title": "Процессно-сервисный подход к управлению информационными технологиями",
+      "short": "Процессно-сервисный подход",
+      "terms": {
+        "3": [
+          3,
+          "зачёт"
+        ]
+      },
+      "requirements": [
+        "22",
+        "3",
+        "9",
+        "15"
+      ],
+      "external": [],
+      "authors": [
+        "А. С. Лямин",
+        "В. С. Литвяк"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eiu/Processno-servisnyi_podxod_k_upravleniyu_informacionnymi(6).pdf",
+      "note": "",
+      "topic": "Управление ИТ-услугами и процессами"
+    },
+    {
+      "id": "25",
+      "title": "Экономика информационных систем",
+      "short": "Экономика информационных систем",
+      "terms": {
+        "3": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "5",
+        "24",
+        "8",
+        "15"
+      ],
+      "external": [],
+      "authors": [
+        "Н. А. Исаева"
+      ],
+      "choice": "3",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/ail/Ekonomika_informacionnyx_sistem(21).pdf",
+      "note": "",
+      "topic": "Расчёт затрат и оценка эффективности внедрения информационных систем"
+    },
+    {
+      "id": "21",
+      "title": "Управление инновационными и инвестиционными проектами в сфере ИКТ",
+      "short": "Инновационные проекты",
+      "terms": {
+        "3": [
+          4,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "5",
+        "24",
+        "8",
+        "15"
+      ],
+      "external": [],
+      "authors": [
+        "Д. В. Дворников",
+        "М. А. Куликовский"
+      ],
+      "choice": "3",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/aig/Upravlenie_innovacionnymi_i_investicionnymi_proektami(12).pdf",
+      "note": "",
+      "topic": "Инвестиции и инновации в сфере ИКТ"
+    },
+    {
+      "id": "16",
+      "title": "Системы управления эффективностью, качеством и стратегией развития бизнеса",
+      "short": "Управление эффективностью",
+      "terms": {
+        "3": [
+          4,
+          "зачёт с оценкой"
+        ]
+      },
+      "requirements": [
+        "4",
+        "19",
+        "22",
+        "9",
+        "15"
+      ],
+      "external": [
+        "Проектирование, управление разработкой и внедрением информационных систем"
+      ],
+      "authors": [
+        "Е. Н. Ефремова",
+        "А. К. Маслов"
+      ],
+      "choice": "4",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/yad/Sistemy_upravleniya_effektivnostyyu,_kachestvom_i_strategiei_razvitiya_biznesa(17).pdf",
+      "note": "",
+      "topic": "Стратегическое управление, эффективность и качество"
+    },
+    {
+      "id": "18",
+      "title": "Стратегии цифрового бизнеса и технологии электронной коммерции",
+      "short": "Стратегии цифрового бизнеса",
+      "terms": {
+        "3": [
+          4,
+          "зачёт с оценкой"
+        ]
+      },
+      "requirements": [
+        "4",
+        "19",
+        "22",
+        "9",
+        "15"
+      ],
+      "external": [],
+      "authors": [
+        "В. С. Литвяк"
+      ],
+      "choice": "4",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/vij/Strategii_cifrovogo_biznesa_i_texnologii(9).pdf",
+      "note": "",
+      "topic": "Цифровые стратегии и электронная коммерция"
+    },
+    {
+      "id": "26",
+      "title": "Педагогическая практика",
+      "short": "Педагогическая практика",
+      "terms": {
+        "3": [
+          5,
+          "зачёт"
+        ]
+      },
+      "requirements": [
+        "2",
+        "4",
+        "28",
+        "19",
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "А. А. Шатрова",
+        "А. И. Рыбников"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/ziu/Pedagogicheskaya_praktika(237).pdf",
+      "note": "",
+      "topic": "Подготовка к преподавательской работе"
+    },
+    {
+      "id": "13",
+      "title": "Роботизация бизнес-процессов (RPA)",
+      "short": "Роботизация процессов (RPA)",
+      "terms": {
+        "4": [
+          3,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "5",
+        "20",
+        "24",
+        "25",
+        "21",
+        "7",
+        "15",
+        "17",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "П. В. Белых",
+        "К. Е. Елесина"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/air/Robotizaciya_biznes-processov_(RPA)(40).pdf",
+      "note": "",
+      "topic": "Анализ и автоматизация операций с помощью программных роботов"
+    },
+    {
+      "id": "23",
+      "title": "Управление исполнением бизнес-процессов (BPM)",
+      "short": "Управление процессами (BPM)",
+      "terms": {
+        "4": [
+          3,
+          "экзамен"
+        ]
+      },
+      "requirements": [
+        "4",
+        "19",
+        "12",
+        "22",
+        "16",
+        "18",
+        "9",
+        "15"
+      ],
+      "external": [
+        "Инженерное 3Д-моделирование, ч.1",
+        "Композиция",
+        "Основы мобильной разработки"
+      ],
+      "authors": [
+        "А. Д. Рыжко",
+        "М. С. Титкина"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/ziv/Upravlenie_ispolneniem_biznes-processov_(BPM)(35).pdf",
+      "note": "",
+      "topic": "Управление исполнением процессов"
+    },
+    {
+      "id": "27",
+      "title": "Преддипломная практика для выполнения выпускной квалификационной работы",
+      "short": "Преддипломная практика",
+      "terms": {
+        "4": [
+          15,
+          "зачёт с оценкой"
+        ]
+      },
+      "requirements": [
+        "6",
+        "29",
+        "26",
+        "11",
+        "20",
+        "2",
+        "4",
+        "28",
+        "19",
+        "9",
+        "10"
+      ],
+      "external": [],
+      "authors": [
+        "А. А. Шатрова"
+      ],
+      "choice": "",
+      "optional": false,
+      "url": "https://misis.ru/sveden/files/eiv/Preddiplomnaya_praktika_dlya_vypolneniya_vypusknoi(113).pdf",
+      "note": "",
+      "topic": "Подготовка материалов для выпускной работы"
+    },
+    {
+      "id": "30",
+      "title": "Подготовка к процедуре защиты и защита выпускной квалификационной работы",
+      "short": "Защита ВКР",
+      "terms": {
+        "4": [
+          9,
+          "защита ВКР"
+        ]
+      },
+      "requirements": [],
+      "external": [],
+      "authors": [],
+      "choice": "",
+      "optional": false,
+      "url": "",
+      "note": "Отдельную программу аттестации следует уточнить на кафедре.",
+      "topic": "Государственная итоговая аттестация"
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+"""Route catalogue questions. A similarity score cannot establish a course rule."""
+import re
+from difflib import SequenceMatcher
+import networkx as nx
+from navigator import workload
+
+ALIASES = {
+ "20":r"машин\w* обуч\w*|анализ\w* данных|ml|тадимо|rag|llm|кластеризац\w*|нейросет\w*",
+ "7":r"баз\w* данных|хранилищ\w* данных|postgres\w*|sql|dbeaver|бд",
+ "25":r"экономик\w*(?: ис| информац\w* систем\w*)?",
+ "26":r"педагогическ\w* практик\w*|педпрактик\w*",
+ "27":r"преддипломн\w* практик\w*",
+ "28":r"производственн\w* практик\w*",
+ "16":r"управлен\w* эффективност\w*|стратег\w* развития бизнеса",
+ "17":r"многокритериальн\w*|математическ\w* метод\w*",
+ "10":r"организаци\w* (?:и технологи\w* )?научн\w* исследован\w*",
+ "5":r"методологи\w* моделирован\w*",
+ "8":r"моделирован\w* и анализ\w* (?:бизнес-)?процесс\w*",
+ "15":r"системно-архитектурн\w*|архитектур\w* систем\w*",
+ "6":r"(?:ит|it)[ -]проект\w*", "11":r"проектно-продуктов\w*",
+ "3":r"бизнес-аналитик\w*", "4":r"контроллинг\w*",
+ "9":r"научн\w* семинар\w*", "12":r"процессно-сервисн\w*|ит-услуг\w*",
+ "13":r"rpa|роботизац\w*","18":r"цифрового бизнеса|электронн\w* коммерц\w*",
+ "19":r"(?:ит|it)[ -]аудит\w*", "21":r"инновационн\w* проект\w*",
+ "22":r"информационн\w* безопасност\w*", "23":r"bpm|исполнени\w* (?:бизнес-)?процесс\w*",
+ "24":r"scm|материалопоток\w*|цеп\w* поставок","29":r"нир|научно-исследовательск\w* работ\w*",
+ "30":r"защит\w* вкр", "14":r"русск\w* язык\w*"}
+def clean(s):
+    return " ".join(s.lower().replace("ё","е").replace("–", "-").split())
+
+def mentions(nav,q):
+    # A full title takes precedence over an overlapping generic alias.
+    exact=[]
+    for key,course in nav.c.items():
+        for label in {clean(course["title"]),clean(course["short"])}:
+            for m in re.finditer(r"(?<!\w)"+re.escape(label)+r"(?!\w)",q):
+                exact.append((m.start(),m.end(),key))
+    chosen=[]
+    for start,end,key in sorted(exact,key=lambda x:(-(x[1]-x[0]),x[0],int(x[2]))):
+        if not any(start<b and a<end for a,b,_ in chosen):
+            chosen.append((start,end,key))
+    for key,pattern in ALIASES.items():
+        for m in re.finditer(r"\b(?:"+pattern+r")\b",q):
+            if not any(m.start()<b and a<m.end() for a,b,_ in chosen):
+                chosen.append((m.start(),m.end(),key))
+    return sorted(chosen)
+
+
+def identify(nav,q):
+    named=q.strip(" .?!:;")
+    if named=="иностранный язык":
+        return ["2","1"]
+    keys=list(dict.fromkeys(key for _,_,key in mentions(nav,q)))
+    if "иностранн" in q and set(keys) <= {"1","2"}:
+        return ["1"] if "факультатив" in q else ["2","1"]
+    return keys
+
+
+def relation_direction(nav,q,keys):
+    refs={}
+    for start,end,key in mentions(nav,q):
+        refs.setdefault(key,(start,end))
+    if not all(key in refs for key in keys):
+        return None
+    a,b=keys
+    left,right=refs[a],refs[b]
+    between=q[left[1]:right[0]]
+    first=q[:left[0]]
+    if re.search(r"\bпосле\s+(?:(?:изучения|прохождения|курса|дисциплины|предмета)\s+)?$",first):
+        return a,b
+    if re.search(r"\b(?:перед|для|до)\s+(?:(?:изучения|начала|курса|дисциплины|предмета)\s+)?$",first):
+        return b,a
+    if re.search(r"\bбез\s+(?:(?:изучения|прохождения|курса|дисциплины|предмета)\s+)?$",first):
+        return a,b
+    if re.search(r"\b(?:перед|для|до|чтобы|затем)\b|\bпредшеству\w*",between):
+        return a,b
+    if re.search(r"\b(?:после|без)\b|\bесли\b.*\bне\b|\bтребует\b|\bпредполагает\b|\bзависит от\b",between):
+        return b,a
+    # In «для A нужен B» the course follows the preposition at the beginning.
+    # Otherwise do not turn an ambiguous question into a negative graph claim.
+    return None
+
+
+def semester_reference(q):
+    m=re.search(r"\b(?:([1-4])(?:-?[йм])?|перв\w*|втор\w*|трет\w*|четверт\w*)\s+семестр|\bсеместр\s*([1-4])\b",q)
+    return (m[1] or m[2] or dict(пер='1',вто='2',тре='3',чет='4')[m[0][:3]]) if m else None
+
+
+def semester_totals(nav,keys,n,include_optional=False):
+    counted=set()
+    credits=count=0
+    for key in keys:
+        row=nav.c[key]
+        token=("choice",row["choice"]) if row["choice"] else ("course",key)
+        if token in counted or (row["optional"] and not include_optional):
+            continue
+        counted.add(token)
+        credits+=row["terms"][n][0]
+        count+=1
+    return credits,count
+
+def title_matches(nav,q):
+    """Use literal catalogue title prefixes for short searches, never a guess from scores."""
+    literal=q.strip(" .?!:;")
+    exact=[k for k,c in nav.c.items() if literal in {clean(c["title"]),clean(c["short"])}]
+    if exact:return exact
+    words=re.findall(r"[^\W_]+",q)
+    if not 1<=len(words)<=3 or not any(len(word)>=4 for word in words):
+        return []
+    def contains(title):
+        tokens=re.findall(r"[^\W_]+",clean(title))
+        return all(any(token.startswith(word) for token in tokens) for word in words)
+    return [k for k,c in nav.c.items() if contains(c["title"]) or contains(c["short"])]
+
+
+def suggest_titles(nav,q):
+    """Offer (never silently select) close catalogue names in a preparation question."""
+    preparation=bool(re.search(r"\b(?:нужно|подготов\w*|пройти|проход\w*|повтор\w*|изуч\w*)\b",q))
+    tail=re.search(r"\b(?:перед|для|к)\s+([^?!;]+)$",q.rstrip("?!; ")) if preparation else None
+    target=tail[1] if tail else q
+    words=re.findall(r"[^\W_]+",target)
+    if tail:
+        words=[w for w in words if w not in {"курсом","курсу","предметом","дисциплиной","дисциплине"}]
+    # Without the clear question context, only very close title spellings are suggestions.
+    token_threshold, mean_threshold=(.65,.72) if tail else (.82,.86)
+    if not 2<=len(words)<=3 or any(len(w)<4 for w in words):
+        return []
+    scores={}
+    for key,course in nav.c.items():
+        for title in (course["title"],course["short"]):
+            tokens=re.findall(r"[^\W_]+",clean(title))
+            for i in range(len(tokens)-len(words)+1):
+                pairs=list(zip(words,tokens[i:i+len(words)]))
+                if not any(a[:(3 if tail else 4)]==b[:(3 if tail else 4)] for a,b in pairs):
+                    continue
+                ratios=[SequenceMatcher(None,a,b).ratio() for a,b in pairs]
+                mean=sum(ratios)/len(ratios)
+                if min(ratios)>=token_threshold and mean>=mean_threshold:
+                    scores[key]=max(scores.get(key,0),mean)
+    return sorted(scores,key=lambda key:(-scores[key],int(key)))[:3]
+
+
+def answer(nav,question,hits,selected=None):
+    q=clean(question)
+    term=semester_reference(q)
+    def result(text,keys=(),mode="info"):
+        return dict(text=text,keys=list(keys),mode=mode)
+    if not q:return result("Введите вопрос или выберите дисциплину.")
+    if not selected and re.search(r"расписан|аудитор|во сколько|сколько стоит|телефон|погод|стипенди|мест в групп|дедлайн",q):
+        return result("В учебном плане и программах таких сведений нет.")
+    if not selected and re.search(r"python|питон\w*|pyton",q):
+        targets=identify(nav,q)
+        if targets == ["20"]:
+            return result("Python отдельно не указан в списке подготовки к машинному обучению. В пункте 2.1 названы четыре дисциплины.",["20"],"route")
+        if len(targets)==1:
+            k=targets[0]
+            if not nav.c[k]["url"]:
+                return result("Отдельного курса Python в плане нет. Для этой дисциплины у нас нет программы: подтвердить требования нельзя.",[k],"route")
+            return result("В разделе 2.1 программы «"+nav.short(k)+"» Python отдельно не указан. Это не значит, что навык не пригодится.",[k],"route")
+        return result("В плане нет отдельного курса Python. Уточните, к какой дисциплине вы готовитесь: требования у них разные.",[],"clarify_python")
+    if not selected and re.search(r"\bjoin\b",q):
+        return result("В проверенных карточках JOIN отдельно не упоминается. SQL есть в курсе «Базы и хранилища данных»; содержание конкретного занятия лучше сверить с программой.",["7"])
+    if not selected and ("moodle" in q or "мудл" in q or "модл" in q) and re.search("производственн|практик",q):
+        return result("По учебному плану производственная практика во втором семестре. На предоставленном экране Moodle она видна осенью: это не меняет семестр в плане. Точные даты практики уточните у руководителя.",["28"])
+    if not selected and re.search("какие.*практик|список практик",q) and "семестр" not in q:
+        return result("В плане три практики.",["28","26","27"],"list")
+    if not selected and "семестр" not in q and not identify(nav,q) and "сколько" in q and re.search(r"зачетн|кредит|часов|з\.\s?е",q) and re.search(r"всего|программ|в (?:учебном )?плане",q):
+        return result("В плане 120 зачётных единиц, или 4 320 академических часов. Факультативы сверх этого объёма.",[],"total")
+    title_keys=title_matches(nav,q) if not selected else []
+    if len(title_keys)>1:
+        return result("В плане есть несколько совпадений. Выберите курс, к которому вы готовитесь.",title_keys,"list")
+    keys=[selected] if selected else title_keys or identify(nav,q)
+    if not keys:
+        if term:
+            n=term
+            rows=nav.semester(n)
+            label=None
+            facultative="факультатив" in q and "без факультатив" not in q
+            if facultative:
+                rows=[k for k in rows if nav.c[k]["optional"]]
+                label="факультативы"
+            if "по выбору" in q or "на выбор" in q:
+                rows=[k for k in rows if nav.c[k]["choice"]]
+                label="дисциплины по выбору"
+            if "экзам" in q:
+                rows=[k for k in rows if "экзам" in nav.c[k]["terms"][n][1]]
+                label="экзамены"
+            elif re.search(r"\bзачет(?:ы|ов|а|ом|ами|ах|у)?\b",q):
+                rows=[k for k in rows if "зачёт" in nav.c[k]["terms"][n][1]]
+                label="зачёты"
+            if "практик" in q:
+                rows=[k for k in rows if k in {"26","27","28"}]
+                label=label or "практики"
+            if "курсов" in q and "работ" in q:
+                rows=[k for k in rows if k=="20"]
+                label=label or "курсовые работы"
+            if not rows:
+                return result("Таких записей в этом семестре нет.",[],"term"+n)
+            credits,count=semester_totals(nav,rows,n,include_optional=facultative)
+            scope=f"{n} семестр" + (f", {label}" if label else "")
+            if "сколько" in q and re.search(r"зачетн|кредит|з\.\s?е|часов",q):
+                tail="" if facultative else " без факультативов"
+                return result(f"{scope}: {credits} з. е., {credits*36} академических часов{tail}.",rows,"term"+n)
+            if "сколько" in q and (label or re.search(r"предмет|дисциплин|курс",q)):
+                return result(f"{scope}: {count}. Дисциплины по выбору учитываются по одной из пары.",rows,"term"+n)
+            msg=f"{scope.capitalize()}. В каждой паре по выбору изучают один предмет." if any(nav.c[k]["choice"] for k in rows) else f"{scope.capitalize()}."
+            return result(msg,rows,"term"+n)
+        if re.search(r"по выбору|на выбор",q):
+            return result("В плане четыре пары по выбору. В каждой паре выбирают одну дисциплину.",[k for k in nav.c if nav.c[k]['choice']],"list")
+        if "котеленко" in q:
+            return result("С. А. Котеленко руководит курсовой по машинному обучению и указан среди составителей двух программ.",[k for typ,k in nav.graph.successors(("person","С. А. Котеленко")) if typ=="course"],"people")
+        if "сколько" in q and re.search(r"набрал|моих|получил|закрыл|у меня",q):
+            msg=f"По вашим отметкам — {nav.credits()} из 120 з. е. Факультативы не входят в сумму."
+            if re.search(r"\bзачет(?:ы|ов|а)?\b",q):
+                msg="Зачёт — форма контроля. Прогресс по плану считается в зачётных единицах. "+msg
+            return result(msg,[key for key in nav.c if key in nav.done],"list")
+        if re.search("доступн|что (?:еще )?можно (?:начать|изучать|взять)|что дальше",q):
+            ready=[k for k in nav.c if nav.status(k) in {"Нет указанных требований","Подготовка учтена"}]
+            return result("По вашим отметкам предварительная подготовка не требуется или уже пройдена." if ready else "Новых дисциплин без недостающих требований нет.",ready,"list")
+        if "курсов" in q and "работ" in q:
+            return result("Курсовая работа предусмотрена по дисциплине «Технологии анализа данных и машинное обучение» в третьем семестре.",["20"])
+        suggestions=suggest_titles(nav,q)
+        if suggestions:
+            return result("Похоже, в названии опечатка. Выберите подходящий курс, чтобы открыть подготовку.",suggestions,"list")
+        if hits and hits[0]["score"]>=.21 and re.search(r"предмет|дисциплин|изуча|практик|подготов|управлен|проект|курс|метод",q):
+            return result("Уточните дисциплину. По тексту подходят эти записи.",[h["id"] for h in hits],"list")
+        return result("Не нашёл ответа в плане МБИ-25-1.",[],"no_match")
+    # A hypothetical gap does not modify the student's record.
+    missed=bool(re.search(r"не (?:прош[её]л|изучил|закрыл|сдал|знаю|закончил)\w*",q))
+    if len(keys)==1 and missed and not selected:
+        k=keys[0]; linked=nav.links(k)
+        if linked:
+            return result("«"+nav.short(k)+"» указан в подготовке к этим дисциплинам. Отметки в зачётке не менялись.",linked,"list")
+        return result("В разобранных программах других предметов «"+nav.short(k)+"» не указан как предварительный. Это не решение о допуске.",[k])
+    if len(keys)>1:
+        if len(keys)==2 and (missed or re.search(r"нуж|требу|обязател|перед|\bпосле\b|\bбез\b|\bесли\b|зависит от|предшеству|\bзатем\b|\bчтобы\b",q)) and set(keys)!={"1","2"}:
+            direction=relation_direction(nav,q,keys)
+            if direction:
+                a,b=direction
+                if nx.has_path(nav.dag,a,b):
+                    path=nx.shortest_path(nav.dag,a,b)
+                    return result(("По пункту 2.1 подготовка прямая: " if len(path)==2 else "Подготовка связана через промежуточную дисциплину: ")+" → ".join(map(nav.short,path))+". Это рекомендация для подготовки, не решение о допуске.",path[1:])
+                return result("В разобранных разделах 2.1 такой зависимости не найдено. Официальный допуск в каталоге не устанавливается.",[b])
+        return result("Уточните, какая дисциплина вас интересует.",keys,"list")
+    k=keys[0]
+    c=nav.c[k]
+    if not selected:
+        if re.search("как записаться|как попасть|допуск|зачисл|можно ли",q):
+            return result("Условия официального допуска в каталоге не указаны. Ниже — подготовка по рабочей программе.",keys,"route")
+        explicit_topic=re.search(r"чему учат|что изуча|о чем|темы",q)
+        if not explicit_topic and re.search(r"час|экзам|семестр|\bкогда\b|зачетн|кредит|з\. ?е|контрол|сколько|курсовая",q):
+            if term and term not in c["terms"]:
+                return result(f"В {term}-м семестре этой дисциплины нет. По учебному плану: {workload(c)}.",keys)
+            return result(workload(c,term),keys)
+        if re.search("кто|ведет|преподават|автор|лектор",q):
+            if k=="20":return result("Курсовую ведёт С. А. Котеленко. В программе указаны два составителя.",keys)
+            return result("Преподаватель группы не подтверждён. Составители программы указаны в источнике." if c["authors"] else "В загруженных документах преподаватель не указан.",keys)
+        if re.search("после|открыва|зачем|для каких",q):
+            linked=nav.links(k)
+            return result("Эту дисциплину указывают в разделе 2.1 следующих программ." if linked else "Дальнейшие связи по разделам 2.1 не найдены.",linked or keys,"list")
+        if explicit_topic or re.search(r"\b(?:rag|llm|sql|postgres\w*|dbeaver)\b",q):
+            return result(c["title"]+". "+(c["note"] if k=="20" else c["topic"]+"."),keys)
+    plan=nav.route(k)
+    if k in nav.done:text="Эта дисциплина уже отмечена как пройденная."
+    elif not c["url"]:text="Сведения о нагрузке есть в плане. Требования к подготовке нужно уточнить на кафедре."
+    elif plan["missing"]:
+        count=len(plan['missing']); plural="дисциплина" if count==1 else "дисциплины" if 2<=count<=4 else "дисциплин"
+        text=f"{nav.short(k)}: в маршруте подготовки ещё {count} {plural}."
+    elif c["external"]:text="Часть требований не удалось сопоставить с этим планом."
+    elif c["requirements"]:text="Все дисциплины из списка подготовки уже отмечены."
+    else:text="В пункте 2.1 предварительные дисциплины не указаны."
+    return result(text,keys,"route")
+

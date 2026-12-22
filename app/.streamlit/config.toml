@@ -1,0 +1,21 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[logger]
+level = "warning"
+hideWelcomeMessage = true
+
+[theme]
+base = "light"
+primaryColor = "#0541F0"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#111827"
+font = "sans serif"

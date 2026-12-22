@@ -1,0 +1,128 @@
+:root {
+  --nav:#0A1E64; --accent:#0541F0; --text:#111827; --muted:#6B7280;
+  --line:#D1D5DB; --row-line:#E5E7EB; --paper:#FFFFFF;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+#MainMenu, footer, header[data-testid="stHeader"],
+[data-testid="stToolbar"], [data-testid="stDecoration"],
+[data-testid="stStatusWidget"] {display:none !important}
+.stApp, .stApp :is(p,label,input,button,h1,h2,h3,small,table) {font-family:var(--font);font-size:14px}
+.stApp {background:var(--paper);color:var(--text);line-height:1.45}
+.block-container {max-width:1160px;padding:76px 24px 36px}
+.block-container > [data-testid=stVerticalBlock] {gap:0}
+.system-nav {position:fixed;z-index:90;top:0;left:0;width:100%;height:48px;background:var(--nav);color:var(--paper)}
+.system-nav-inner {max-width:1160px;height:100%;padding:0 24px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand {font-weight:600;line-height:1.2}
+.folio {line-height:1.2}
+.stApp h2 {font:600 18px/24px var(--font);letter-spacing:0;padding:0;color:var(--text)}
+.stApp h3 {font:600 16px/22px var(--font);letter-spacing:0;padding:2px 0;color:var(--text)}
+.stApp [data-testid=stVerticalBlock] {gap:8px}
+.block-container > [data-testid=stVerticalBlock] {gap:0}
+.stApp :is(button,input,[data-baseweb=input],[data-baseweb=select]>div,details) {border-radius:4px;box-shadow:none}
+[data-baseweb=popover], [data-baseweb=popover] > div,
+[data-baseweb=menu], [data-testid=stPopoverBody] {box-shadow:none!important;border-radius:4px}
+[data-baseweb=menu],[data-testid=stPopoverBody] {border:1px solid var(--line);background:var(--paper)}
+.stApp :is(p,pre) {overflow-wrap:anywhere}
+.hint,.stApp [data-testid=stCaptionContainer] p {color:var(--muted);font:400 13px/18px var(--font)}
+.st-key-working_area [data-testid=stHorizontalBlock]:has(> [data-testid=stColumn] .st-key-progress) {display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);column-gap:28px;align-items:start}
+.st-key-working_area [data-testid=stHorizontalBlock]:has(> [data-testid=stColumn] .st-key-progress) > [data-testid=stColumn] {width:100%;min-width:0}
+.st-key-extra_questions [data-testid=stForm] {padding:0}
+:is(.st-key-search_panel,.st-key-extra_questions) [data-testid=stHorizontalBlock] {display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center}
+:is(.st-key-search_panel,.st-key-extra_questions) [data-testid=stHorizontalBlock] > [data-testid=stColumn] {width:100%;min-width:0}
+:is(.st-key-search_panel,.st-key-extra_questions) :is([data-baseweb=select]>div,[data-baseweb=input],
+  [data-testid=stSelectbox] div:has(> input[role=combobox]),[data-testid=stTextInputRootElement]) {
+  background:var(--paper);border:1px solid var(--line);box-sizing:border-box;border-radius:4px;height:40px;min-height:40px;
+}
+:is(.st-key-search_panel,.st-key-extra_questions) :is([data-testid=stSelectbox] div:has(> input[role=combobox]),[data-testid=stTextInputRootElement]):focus-within {border-color:var(--accent)}
+[data-testid=stSelectboxVirtualDropdown] {border:1px solid var(--line);border-radius:4px;box-shadow:none!important}
+.st-key-search_panel button[kind=primary] {height:40px;min-height:40px;padding:0 14px;white-space:nowrap;font-size:14px}
+.st-key-search_panel button[kind=primary]:not(:disabled) {background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.st-key-progress {padding:18px;border:1px solid var(--line);border-radius:4px}
+.st-key-progress h2.record-title {font:600 15px/21px var(--font);margin:0;padding:0}
+.count {margin:7px 0 9px;font:700 24px/29px var(--font);font-variant-numeric:tabular-nums}
+.count span {font:400 14px/19px var(--font);color:var(--muted)}
+.meter {height:4px;overflow:hidden;background:var(--row-line);margin:0 0 4px}
+.meter > div {height:100%;background:var(--accent)}
+.st-key-progress [data-testid=stPopover] button {height:38px;min-height:38px;border:1px solid #CBD5E1;background:#F8FAFC}
+.st-key-progress [data-testid=stPopover] button:hover {background:#F1F5F9}
+.st-key-result {border-top:1px solid var(--line);padding:12px 0 0;margin-top:12px}
+.st-key-result .eyebrow {color:var(--muted);font-size:13px;font-weight:600;scroll-margin-top:54px}
+.st-key-result [data-testid=stLinkButton] a {text-align:left;white-space:normal;line-height:1.4;min-height:31px;border-radius:4px}
+.stApp .st-key-catalogue {border:0;padding-top:0;margin:0 0 12px;gap:0}
+.catalogue-title {margin:0 0 14px}
+.st-key-catalogue [data-testid=stButtonGroup] {margin:0 0 12px}
+.st-key-catalogue [data-testid=stButtonGroup] [role=radiogroup] {gap:8px}
+.st-key-catalogue [data-testid=stButtonGroup] button {height:34px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--text);white-space:nowrap}
+.st-key-catalogue [data-testid=stButtonGroup] button p {font:500 14px/19px var(--font)}
+.st-key-catalogue [data-testid=stButtonGroup] button[aria-checked=true] {border-color:var(--accent);background:var(--accent)!important;color:var(--paper)!important}
+.st-key-catalogue [data-testid=stButtonGroup] button[aria-checked=true] p {color:var(--paper)!important}
+.st-key-catalogue .term-summary {margin:0 0 16px;color:var(--muted);font:400 13px/18px var(--font)}
+.curriculum-wrap {overflow:auto}
+.curriculum {width:100%;table-layout:fixed;border-collapse:collapse;line-height:20px;background:var(--paper);color:var(--text);text-align:left}
+.curriculum .col-name {width:50%}.curriculum .col-load {width:15%}.curriculum .col-control {width:15%}.curriculum .col-status {width:20%}
+.curriculum :is(th,td) {padding:13px 16px;vertical-align:middle;border-bottom:1px solid var(--row-line);font-weight:500;overflow-wrap:anywhere}
+.curriculum thead th {font-weight:600;background:#F8FAFC;border-top:1px solid var(--row-line);overflow-wrap:normal}
+.curriculum tbody tr.elective-row th[scope=row] {border-left:2px solid var(--accent);padding-left:14px}
+.curriculum .elective-heading th {padding:8px 16px;background:#F8FAFC;color:#475569;font:600 12px/16px var(--font)}
+.curriculum a {text-decoration:none;font-weight:500}
+.curriculum .course-link {color:var(--text)}
+.curriculum .course-link:is(:hover,:focus-visible) {color:var(--accent)}
+.curriculum .status-link {display:inline-block;max-width:100%;color:var(--accent);background:#EFF6FF;padding:4px 8px;border-radius:4px}
+.curriculum .status-link:hover {background:#E3EDFE}
+.curriculum .load-cell {white-space:nowrap;font-variant-numeric:tabular-nums}
+.curriculum .table-status,.curriculum .table-optional {color:var(--muted);font:400 13px/18px var(--font)}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:690px) {
+  .block-container {padding:64px 14px 22px}
+  .system-nav-inner {padding:0 14px;gap:9px}.brand,.folio {font-size:11px}
+  .folio {text-align:right}
+  .st-key-working_area [data-testid=stHorizontalBlock]:has(> [data-testid=stColumn] .st-key-progress) {grid-template-columns:minmax(0,1fr);row-gap:14px}
+  :is(.st-key-search_panel,.st-key-extra_questions) [data-testid=stHorizontalBlock] {grid-template-columns:minmax(0,1fr)}
+  .st-key-intro h1 {font-size:22px;line-height:28px}
+  .st-key-progress {padding:12px}
+  .st-key-progress [data-testid=stPopover] button {min-height:44px}
+  .st-key-search_panel button[kind=primary],
+  .st-key-extra_questions [data-testid=stFormSubmitButton] button {min-height:44px}
+  .st-key-search_panel .st-key-try_demo button {min-height:44px}
+  .st-key-working_area [data-testid=stSelectbox] input,
+  .st-key-working_area [data-testid=stTextInput] input {font-size:16px}
+  .stApp [data-testid=stExpander] summary {min-height:44px}
+  .stApp [data-testid=stExpanderDetails] {padding-inline:10px}
+  .st-key-catalogue [data-testid=stButtonGroup] [role=radiogroup] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .st-key-catalogue [data-testid=stButtonGroup] button {width:100%;height:44px;min-height:44px;padding:0 6px}
+  .curriculum-wrap {overflow:visible}
+  .curriculum, .curriculum tbody {display:block}
+  .curriculum colgroup {display:none}
+  .curriculum thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .curriculum tbody tr {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--row-line)}
+  .curriculum tbody :is(th,td) {border:0;padding:0;min-width:0}
+  .curriculum tbody :is(th,.status-cell) {grid-column:1/-1}
+  .curriculum tbody .status-cell {margin-top:3px}
+  .curriculum tbody .course-link {display:block;padding:4px 0;font-weight:600}
+  .curriculum tbody :is(.load-cell,.control-cell) {font-size:13px;color:#4B5563}
+  .curriculum tbody tr.elective-row {padding-left:8px;border-left:2px solid var(--accent)}
+  .curriculum tbody tr.elective-row th[scope=row] {padding-left:0;border-left:0}
+  .curriculum .elective-heading {padding:0}
+  .curriculum .elective-heading th {padding:7px 8px}
+  #record-panel {scroll-margin-top:62px}
+}
+
+/* A first-run instruction, with the example using the same real course route. */
+.st-key-intro h1 {margin:0 0 6px;padding:0;color:var(--text);font:650 24px/30px var(--font);letter-spacing:-.02em}
+.st-key-intro .intro-copy {margin:0;max-width:570px;color:#4B5563;font:400 14px/21px var(--font)}
+.st-key-search_panel {margin-top:5px}
+.st-key-result .sample-next {padding:8px 10px;margin:0;background:#EFF6FF;border-left:2px solid var(--accent);color:var(--text);font:400 14px/20px var(--font)}
+.st-key-result .sample-next strong {font-weight:600}
+
+.st-key-result [class*="st-key-answer_"] button {color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-align:left}
+
+.st-key-search_panel .st-key-try_demo button {color:var(--accent);text-decoration:underline;text-underline-offset:3px;min-height:28px;padding:0;justify-content:flex-start}
+.st-key-search_panel .st-key-try_demo button p {margin:0;color:var(--accent)}
+.st-key-search_panel .course-prompt {margin:0;color:#374151;font-size:13px}
+.st-key-extra_questions {margin-top:8px}
+.st-key-extra_curriculum {margin-top:18px}
+.st-key-extra_questions [data-testid=stFormSubmitButton] button {min-height:40px}
+
+.stApp .st-key-result .route-heading {margin:0 0 6px;padding:0;scroll-margin-top:54px}
+.app-footer {margin-top:24px;padding-top:12px;border-top:1px solid #E5E7EB;color:#6B7280;font-size:12px}
+.curriculum .load-cell {white-space:normal}
