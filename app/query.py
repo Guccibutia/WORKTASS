@@ -81,13 +81,25 @@ def relation_direction(nav,q,keys):
     return None
 
 
-def semester_reference(q):
-    ordinal = r"(?:[1-4](?:-?(?:й|м|ом|го|ый|ой|ий))?|перв\w*|втор\w*|трет\w*|четверт\w*)"
-    m = re.search(r"\b(" + ordinal + r")\s+семестр\w*|\bсеместр\s*([1-4])\b", q)
+def period_reference(q, label, maximum):
+    """Recognise Arabic, Roman or inflected Russian numbers of years/semesters."""
+    ordinal = r"(?:[1-4](?:(?:\s*-\s*)?(?:й|м|ом|го|ый|ой|ий))?|перв\w*|втор\w*|трет\w*|четверт\w*|iv|iii|ii|i)"
+    q = q.translate(str.maketrans({"ⅰ":"i","ⅱ":"ii","ⅲ":"iii","ⅳ":"iv","Ⅰ":"I","Ⅱ":"II","Ⅲ":"III","Ⅳ":"IV"}))
+    m = re.search(r"\b(" + ordinal + r")\s+(?:" + label + r")\b|\b(?:" + label + r")\s+(" + ordinal + r")\b", q, re.IGNORECASE)
     if not m:
         return None
-    ref = m[1] or m[2]
-    return ref[0] if ref[0].isdigit() else dict(пер="1", вто="2", тре="3", чет="4")[ref[:3]]
+    ref = (m[1] or m[2]).lower().replace("ё","е")
+    if ref[0].isdigit():
+        value = int(ref[0])
+    elif ref in {"i","ii","iii","iv"}:
+        value = {"i":1, "ii":2, "iii":3, "iv":4}[ref]
+    else:
+        value = {"пер":1,"вто":2,"тре":3,"чет":4}.get(ref[:3])
+    return str(value) if value and value <= maximum else None
+
+def semester_reference(q):
+    return period_reference(q,"семестр(?:а|е|у|ом|ы|ов|ах)?",4)
+
 
 def semester_totals(nav,keys,n,include_optional=False):
     counted=set()
@@ -127,20 +139,13 @@ def workload_question(q):
     return re.sub(r"\b\w+\b", lambda m: replacements.get(m[0], m[0]), q)
 
 def year_reference(q):
-    ordinal = r"(?:перв\w*|втор\w*|[12](?:-?(?:й|м|ом|го|ый|ой))?)"
-    match = re.search(r"\b(" + ordinal + r")\s+(?:курс(?:е|а|у|ом)?|год(?:у|а|ом|е)?)\b", q)
-    if not match:
-        match = re.search(r"\b(?:курс|год)\s+([12])\b", q)
-    if match:
-        ref = match[1]
-        return "1" if ref.startswith(("1", "перв")) else "2"
-    return None
+    return period_reference(q,"(?:курс(?:е|а|у|ом)?|год(?:у|а|ом|е)?)",2)
 
 def both_years_reference(q):
     return bool(re.search(
         r"\b(?:по\s+курсам|по\s+годам|за\s+два\s+года|оба\s+курса|обоих\s+курсах|за\s+2\s+года)\b"
-        r"|\b(?:[12](?:-?[йм])?|перв\w*|втор\w*)(?:\s+курс\w*)?\s+и\s+(?:на\s+)?(?:[12](?:-?[йм])?|перв\w*|втор\w*)\s+курс"
-        r"|\b1\s*-\s*2\s+курс", q))
+        r"|\b(?:[12](?:-?[йм])?|перв\w*|втор\w*|ii|i)(?:\s+курс\w*)?\s+и\s+(?:на\s+)?(?:[12](?:-?[йм])?|перв\w*|втор\w*|ii|i)\s+курс"
+        r"|\b(?:1\s*-\s*2|i\s*-\s*ii)\s+курс", q))
 
 
 def facultative_scope(q):
