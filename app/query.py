@@ -112,6 +112,10 @@ _WORKLOAD_SPELLINGS = {
     "втором": ("втором", "втром", "вторм", "вторам"),
     "третьем": ("третьем", "третем", "третим"),
     "четвертом": ("четвертом", "четвртом", "четвертам"),
+    "экзамен": ("экзамин", "экзмен", "экзамн"),
+    "зачет": ("зачот", "зочет", "зачт", "защет"),
+    "экзаменов": ("экзаминов", "экзменов"),
+    "зачетов": ("зачотов", "зочетов"),
 }
 
 def workload_question(q):
@@ -131,6 +135,13 @@ def year_reference(q):
         ref = match[1]
         return "1" if ref.startswith(("1", "перв")) else "2"
     return None
+
+def both_years_reference(q):
+    return bool(re.search(
+        r"\b(?:по\s+курсам|по\s+годам|за\s+два\s+года|оба\s+курса|обоих\s+курсах|за\s+2\s+года)\b"
+        r"|\b(?:[12](?:-?[йм])?|перв\w*|втор\w*)(?:\s+курс\w*)?\s+и\s+(?:на\s+)?(?:[12](?:-?[йм])?|перв\w*|втор\w*)\s+курс"
+        r"|\b1\s*-\s*2\s+курс", q))
+
 
 def facultative_scope(q):
     if re.search(r"без\s+факультатив|(?:не\s+учитывая|не\s+включая)\s+факультатив", q):
@@ -180,6 +191,115 @@ def workload_answer(nav, q, term, year):
         keys = [k for k in keys if not nav.c[k]["optional"]]
     return f"{label} ({tail}): {workload_text(credits)}.", keys, mode
 
+def control_kind(q):
+    if re.search(r"\b(?:форм\w*\s+контрол\w*|аттестац\w*|что\s+сдавать|что\s+сдаем)\b", q):
+        return "all"
+    exam = bool(re.search(r"\bэкзам\w*\b", q))
+    credit = bool(re.search(r"\bзачет(?:ы|ов|а|ом|ами|ах|у)?\b", q))
+    coursework = bool(re.search(r"\bкурсов\w*\s+работ\w*\b", q))
+    if sum((exam, credit, coursework)) > 1:
+        return "all"
+    if exam:
+        return "exam"
+    if credit:
+        if re.search(r"с\s+оценк|дифференцир", q):
+            return "graded"
+        if re.search(r"без\s+оценк|обычн", q):
+            return "pass"
+        return "credit"
+    if coursework:
+        return "coursework"
+    return None
+
+def control_matches(control, kind):
+    control = clean(control)
+    return {
+        "exam": "экзамен" in control,
+        "credit": "зачет" in control,
+        "graded": "зачет с оценкой" in control,
+        "pass": control == "зачет",
+        "coursework": "курсовая работа" in control,
+        "thesis": "защита вкр" in control,
+        "all": True,
+    }[kind]
+
+def control_answer(nav, q, term, year, kind):
+    optional_scope = facultative_scope(q)
+    terms = [term] if term else (["1", "2"] if year == "1" else
+            ["3", "4"] if year == "2" else ["1", "2", "3", "4"])
+    mode = "term"+term if term else "total"+year if year else "total"
+    scope = f"{term}-й семестр" if term else f"{year}-й курс" if year else "Вся программа"
+    optional_label = {
+        "exclude":"без факультативов", "include":"с факультативами",
+        "only":"только факультативы",
+    }[optional_scope]
+    labels = {"exam":"экзамены", "credit":"зачёты (включая зачёты с оценкой)",
+              "graded":"зачёты с оценкой", "pass":"зачёты без оценки",
+              "coursework":"курсовые работы", "thesis":"защита ВКР"}
+    groups_by_term = {}
+    keys = []
+    for n in terms:
+        groups = {}
+        for k in nav.semester(n):
+            row = nav.c[k]
+            if ((row["optional"] and optional_scope == "exclude") or
+                    (not row["optional"] and optional_scope == "only")):
+                continue
+            if not control_matches(row["terms"][n][1], kind):
+                continue
+            token = ("choice", row["choice"]) if row["choice"] else ("course", k)
+            groups.setdefault(token, []).append(k)
+            keys.append(k)
+        groups_by_term[n] = list(groups.values())
+    if kind == "all":
+        summaries = []
+        combined = {k:0 for k in ("exam","pass","graded","coursework","thesis")}
+        for n, groups in groups_by_term.items():
+            counts = {k:0 for k in combined}
+            for group in groups:
+                value = nav.c[group[0]]["terms"][n][1]
+                for category in counts:
+                    counts[category] += int(control_matches(value, category))
+                    combined[category] += int(control_matches(value, category))
+            summaries.append(f"{n} семестр: " + ", ".join(f"{labels[k]} — {v}" for k,v in counts.items() if v))
+        totals = ", ".join(f"{labels[k]} — {v}" for k,v in combined.items())
+        msg = f"{scope} ({optional_label}): {totals}. " + "; ".join(summaries) + "."
+    else:
+        count = sum(len(groups) for groups in groups_by_term.values())
+        details = []
+        for n,groups in groups_by_term.items():
+            detail = f"{n} семестр — {len(groups)}"
+            if groups and not re.search(r"\bсколько\b", q):
+                detail += ": " + "; ".join(" или ".join(nav.short(k) for k in group) for group in groups)
+            details.append(detail)
+        msg = f"{scope} ({optional_label}), {labels[kind]}: {count}. " + ". ".join(details) + "."
+    return msg + " В каждой паре по выбору учитывается один вариант.", keys if term else [], mode
+
+def fuzzy_course(nav, q, hits):
+    """Resolve metadata questions only when retrieval and title words agree."""
+    if len(hits) < 1:
+        return None
+    h = hits[0]
+    if h["id"] not in nav.c or h["score"] < .20 or (
+            len(hits) > 1 and h["score"] - hits[1]["score"] < .055):
+        return None
+    if not re.search(r"\b(?:часов|экзам\w*|зачет\w*|семестр\w*|контрол\w*|кредит\w*|когда|сколько|подготов\w*|пререквизит\w*|повтор\w*|перед|пройти)\b", q):
+        return None
+    words = re.findall(r"[^\W_]+", q)
+    ignore = r"(?:сколько|часов|экзам\w*|зачет\w*|семестр\w*|курс\w*|дисциплин\w*|предмет\w*|контрол\w*|форм\w*|кредит\w*|единиц\w*|како\w*|кака\w*|каки\w*|когда|нуж\w*|подготов\w*|пререквизит\w*|повтор\w*|пройти|изуч\w*|перед|перв\w*|втор\w*|трет\w*|четверт\w*|какова|объем|нагрузк\w*|факультатив\w*|программ\w*|магистратур\w*|учебн\w*|план\w*|всего|учетом|включая|учитывая|относит\w*)"
+    subject = [w for w in words if len(w)>=4 and not re.fullmatch(ignore,w)]
+    if not subject or len(subject)>8:
+        return None
+    c = nav.c[h["id"]]
+    labels = re.findall(r"[^\W_]+", clean(c["title"]+" "+c["short"]))
+    matches = [max((SequenceMatcher(None, w, t).ratio() for t in labels), default=0) for w in subject]
+    if len(subject) == 1:
+        if len(subject[0]) >= 8 and matches[0] >= .91 and h["score"] >= .32:
+            return h["id"]
+    elif min(matches) >= .64 and sum(matches)/len(matches) >= .80:
+        return h["id"]
+    return None
+
 def title_matches(nav,q):
     """Use literal catalogue title prefixes for short searches, never a guess from scores."""
     literal=q.strip(" .?!:;")
@@ -225,7 +345,8 @@ def answer(nav,question,hits,selected=None):
     q=clean(question)
     workload_q=workload_question(q)
     term=semester_reference(q) or semester_reference(workload_q)
-    year=year_reference(workload_q)
+    both_years=both_years_reference(workload_q)
+    year=None if both_years else year_reference(workload_q)
     def result(text,keys=(),mode="info"):
         return dict(text=text,keys=list(keys),mode=mode)
     if not q:return result("Введите вопрос или выберите дисциплину.")
@@ -247,13 +368,18 @@ def answer(nav,question,hits,selected=None):
         return result("По учебному плану производственная практика во втором семестре. На предоставленном экране Moodle она видна осенью: это не меняет семестр в плане. Точные даты практики уточните у руководителя.",["28"])
     if not selected and re.search("какие.*практик|список практик",q) and "семестр" not in q:
         return result("В плане три практики.",["28","26","27"],"list")
-    if not selected and not identify(nav,q):
+    detected = identify(nav,q) if not selected else []
+    fuzzy = fuzzy_course(nav,workload_q,hits) if not selected and not detected else None
+    if not selected and not detected and not fuzzy:
         asks_volume = re.search(r"\b(?:сколько|объем|нагрузк\w*|трудоемкост\w*)\b", workload_q)
         volume_unit = re.search(r"\b(?:часов|зачетн\w*|кредит\w*)\b|з\.\s?е\b|(?:^|\s)ч\.", workload_q)
         unrestricted = not re.search(r"по выбору|на выбор|экзам|практик|курсов\w*\s+работ|зачет(?:ы|ов|а|ом|ами|ах|у)\b", q)
+        kind=control_kind(workload_q)
+        if kind and not volume_unit and (term or year or both_years or re.search(r"всего|программ|магистратур|в (?:учебном )?плане|по курсам|по годам|за два года", workload_q) or re.fullmatch(r"(?:сколько|какие) (?:экзаменов|экзамены|зачетов|зачеты)[?! .]*",workload_q)):
+            if not re.search(r"по выбору|на выбор|практик",q):
+                return result(*control_answer(nav,workload_q,term,year,kind))
         # A workload question about several courses needs a clear scope, not a guessed total.
         if asks_volume and (volume_unit or re.search(r"\b(?:объем|нагрузк\w*|трудоемкост\w*)\b", workload_q)) and unrestricted:
-            both_years = re.search(r"\b(?:по\s+курсам|по\s+годам|за\s+два\s+года|оба\s+курса|обоих\s+курсах|за\s+2\s+года)\b|\b(?:[12](?:-?[йм])?|перв\w*|втор\w*)(?:\s+курс\w*)?\s+и\s+(?:[12](?:-?[йм])?|перв\w*|втор\w*)\s+курс", workload_q)
             if term or year or both_years or re.search(r"всего|программ|магистратур|в (?:учебном )?плане|за все время", workload_q):
                 return result(*workload_answer(nav, workload_q, term, None if both_years else year))
             if re.search(r"\b(?:курс\w*|семестр\w*|год\w*)\b",workload_q):
@@ -261,7 +387,7 @@ def answer(nav,question,hits,selected=None):
     title_keys=title_matches(nav,q) if not selected else []
     if len(title_keys)>1:
         return result("В плане есть несколько совпадений. Выберите курс, к которому вы готовитесь.",title_keys,"list")
-    keys=[selected] if selected else title_keys or identify(nav,q)
+    keys=[selected] if selected else title_keys or detected or ([fuzzy] if fuzzy else [])
     if not keys:
         if term:
             n=term
@@ -340,9 +466,18 @@ def answer(nav,question,hits,selected=None):
         if re.search("как записаться|как попасть|допуск|зачисл|можно ли",q):
             return result("Условия официального допуска в каталоге не указаны. Ниже — подготовка по рабочей программе.",keys,"route")
         explicit_topic=re.search(r"чему учат|что изуча|о чем|темы",q)
-        if not explicit_topic and re.search(r"час|экзам|семестр|\bкогда\b|зачетн|кредит|з\. ?е|контрол|сколько|курсовая",q):
+        if not explicit_topic and (re.search(r"час|экзам|семестр|\bкогда\b|зачет|кредит|з\. ?е|контрол|сколько|курсовая",workload_q) or re.search(r"како\w*\s+курс",workload_q)):
             if term and term not in c["terms"]:
                 return result(f"В {term}-м семестре этой дисциплины нет. По учебному плану: {workload(c)}.",keys)
+            if year and not term:
+                terms = [n for n in c["terms"] if (int(n)+1)//2 == int(year)]
+                if not terms:
+                    return result(f"На {year}-м курсе этой дисциплины нет. По учебному плану: {workload(c)}.",keys)
+                return result("; ".join(workload(c,n) for n in terms),keys)
+            if re.search(r"како\w*\s+курс",workload_q) and not re.search(r"час|зачетн|кредит",workload_q):
+                years = sorted({str((int(n)+1)//2) for n in c["terms"]})
+                if years:
+                    return result("Курс обучения: "+", ".join(years)+". "+workload(c)+".",keys)
             return result(workload(c,term),keys)
         if re.search("кто|ведет|преподават|автор|лектор",q):
             if k=="20":return result("Курсовую ведёт С. А. Котеленко. В программе указаны два составителя.",keys)
