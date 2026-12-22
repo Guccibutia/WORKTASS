@@ -81,21 +81,34 @@ def relation_direction(nav,q,keys):
     return None
 
 
-def period_reference(q, label, maximum):
-    """Recognise Arabic, Roman or inflected Russian numbers of years/semesters."""
+def period_references(q, label, maximum):
+    """Распознаёт цифровые, римские и словесные обозначения курса или семестра."""
     ordinal = r"(?:[1-4](?:(?:\s*-\s*)?(?:й|м|ом|го|ый|ой|ий))?|перв\w*|втор\w*|трет\w*|четверт\w*|iv|iii|ii|i)"
     q = q.translate(str.maketrans({"ⅰ":"i","ⅱ":"ii","ⅲ":"iii","ⅳ":"iv","Ⅰ":"I","Ⅱ":"II","Ⅲ":"III","Ⅳ":"IV"}))
-    m = re.search(r"\b(" + ordinal + r")\s+(?:" + label + r")\b|\b(?:" + label + r")\s+(" + ordinal + r")\b", q, re.IGNORECASE)
-    if not m:
-        return None
-    ref = (m[1] or m[2]).lower().replace("ё","е")
-    if ref[0].isdigit():
-        value = int(ref[0])
-    elif ref in {"i","ii","iii","iv"}:
-        value = {"i":1, "ii":2, "iii":3, "iv":4}[ref]
-    else:
-        value = {"пер":1,"вто":2,"тре":3,"чет":4}.get(ref[:3])
-    return str(value) if value and value <= maximum else None
+    refs = []
+    pattern = r"\b(" + ordinal + r")\s+(?:" + label + r")\b|\b(?:" + label + r")\s+(" + ordinal + r")\b"
+    for m in re.finditer(pattern, q, re.IGNORECASE):
+        refs.append(m[1] or m[2])
+    # Общее слово «семестр» может относиться к двум числам.
+    shared = r"\b(" + ordinal + r")\s*(?:и|или|,|-)\s*(" + ordinal + r")\s+(?:" + label + r")\b"
+    for m in re.finditer(shared, q, re.IGNORECASE):
+        refs.extend((m[1], m[2]))
+    values = []
+    for ref in refs:
+        ref = ref.lower().replace("ё","е")
+        if ref[0].isdigit():
+            value = int(ref[0])
+        elif ref in {"i","ii","iii","iv"}:
+            value = {"i":1,"ii":2,"iii":3,"iv":4}[ref]
+        else:
+            value = {"пер":1,"вто":2,"тре":3,"чет":4}.get(ref[:3])
+        if value and value <= maximum and str(value) not in values:
+            values.append(str(value))
+    return values
+
+def period_reference(q, label, maximum):
+    values = period_references(q, label, maximum)
+    return values[0] if values else None
 
 def semester_reference(q):
     return period_reference(q,"семестр(?:а|е|у|ом|ы|ов|ах)?",4)
@@ -355,6 +368,11 @@ def answer(nav,question,hits,selected=None):
     def result(text,keys=(),mode="info"):
         return dict(text=text,keys=list(keys),mode=mode)
     if not q:return result("Введите вопрос или выберите дисциплину.")
+    if not selected:
+        terms = period_references(workload_q, "семестр(?:а|е|у|ом|ы|ов|ах)?", 4)
+        if len(terms) > 1:
+            listed = ", ".join(sorted(terms, key=int))
+            return result(f"В вопросе указано несколько семестров ({listed}). Уточните один семестр или задайте вопрос по курсу целиком.", [], "no_match")
     if not selected and re.search(r"расписан|аудитор|во сколько|сколько стоит|телефон|погод|стипенди|мест в групп|дедлайн",q):
         return result("В учебном плане и программах таких сведений нет.")
     if not selected and re.search(r"python|питон\w*|pyton",q):
