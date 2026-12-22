@@ -415,10 +415,6 @@ def render():
                 for x in c[k]["requirements"]:
                     if c[x]["requirements"]:source(x)
             if LOCAL_MODEL_ENABLED and len(keys)==1 and r["mode"]=="route":explain(q,r)
-        if state.hits and keys and r["mode"] not in ("term1","term2","term3","term4"):
-            with st.expander("Как искали"):
-                hint("Три ближайших фрагмента по тексту. Требования проверяются отдельно по связям программ.")
-                for h in state.hits:st.write(h["text"])
 
 def course_href(key, term):
     params={"semester":term,"course":key}
